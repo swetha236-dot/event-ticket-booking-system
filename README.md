@@ -56,5 +56,4 @@ This project follows Test-Driven Development:
 MongoDB with Mongoose.
 
 ## Project Status
-
-Development in progress.
+development in process
