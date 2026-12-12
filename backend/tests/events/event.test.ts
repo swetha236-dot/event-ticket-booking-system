@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import bcrypt from 'bcryptjs';
 import request from 'supertest';
 import app from '../../src/app.js';
+import User from '../../src/models/user.model.js';
+import Event from '../../src/models/event.model.js';
 
 const validEventPayload = {
   title: 'Tech Conference 2027',
@@ -9,6 +12,26 @@ const validEventPayload = {
   location: 'Bengaluru',
   ticketPrice: 499,
   totalSeats: 100
+};
+
+const createAdminAndGetToken = async (email = 'admin@example.com') => {
+  const passwordHash = await bcrypt.hash('AdminPassword123!', 10);
+  const adminUser = await User.create({
+    name: 'Admin User',
+    email,
+    passwordHash,
+    role: 'admin'
+  });
+
+  const loginResponse = await request(app).post('/api/auth/login').send({
+    email,
+    password: 'AdminPassword123!'
+  });
+
+  return {
+    adminUser,
+    adminToken: loginResponse.body.data.token as string
+  };
 };
 
 describe('Events API', () => {
@@ -42,6 +65,219 @@ describe('Events API', () => {
       expect(response.status).toBe(403);
       expect(response.body.success).toBe(false);
       expect(response.body.message).toBe('Administrator access is required.');
+    });
+
+    it('creates an event in MongoDB when requested by an authenticated admin', async () => {
+      const { adminUser, adminToken } = await createAdminAndGetToken();
+
+      const response = await request(app)
+        .post('/api/events')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send(validEventPayload);
+
+      expect(response.status).toBe(201);
+      expect(response.body.success).toBe(true);
+      expect(response.body.data.event).toMatchObject({
+        title: validEventPayload.title,
+        description: validEventPayload.description,
+        date: validEventPayload.date,
+        location: validEventPayload.location,
+        ticketPrice: validEventPayload.ticketPrice,
+        totalSeats: validEventPayload.totalSeats,
+        createdBy: adminUser._id.toString()
+      });
+      expect(typeof response.body.data.event.id).toBe('string');
+
+      const storedEvent = await Event.findById(response.body.data.event.id);
+      expect(storedEvent).not.toBeNull();
+      expect(storedEvent!.title).toBe(validEventPayload.title);
+      expect(storedEvent!.totalSeats).toBe(validEventPayload.totalSeats);
+      expect(storedEvent!.createdBy.toString()).toBe(adminUser._id.toString());
+    });
+
+    it('initializes availableSeats from totalSeats, defaults status to upcoming, and includes timestamps', async () => {
+      const { adminToken } = await createAdminAndGetToken(
+        'admin-defaults@example.com'
+      );
+
+      const response = await request(app)
+        .post('/api/events')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send(validEventPayload);
+
+      expect(response.status).toBe(201);
+      expect(response.body.success).toBe(true);
+      expect(response.body.data.event.availableSeats).toBe(validEventPayload.totalSeats);
+      expect(response.body.data.event.status).toBe('upcoming');
+      expect(typeof response.body.data.event.createdAt).toBe('string');
+      expect(typeof response.body.data.event.updatedAt).toBe('string');
+
+      const storedEvent = await Event.findById(response.body.data.event.id);
+      expect(storedEvent).not.toBeNull();
+      expect(storedEvent!.availableSeats).toBe(validEventPayload.totalSeats);
+      expect(storedEvent!.status).toBe('upcoming');
+      expect(storedEvent!.createdAt).toBeInstanceOf(Date);
+      expect(storedEvent!.updatedAt).toBeInstanceOf(Date);
+    });
+
+    it('rejects event creation with HTTP 400 when title is missing or empty', async () => {
+      const { adminToken } = await createAdminAndGetToken(
+        'admin-title-validation@example.com'
+      );
+
+      const { title: _omittedTitle, ...missingTitlePayload } = validEventPayload;
+      const missingResponse = await request(app)
+        .post('/api/events')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send(missingTitlePayload);
+
+      expect(missingResponse.status).toBe(400);
+      expect(missingResponse.body.success).toBe(false);
+      expect(missingResponse.body.message).toBe('Request validation failed.');
+
+      const emptyResponse = await request(app)
+        .post('/api/events')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ ...validEventPayload, title: '   ' });
+
+      expect(emptyResponse.status).toBe(400);
+      expect(emptyResponse.body.success).toBe(false);
+      expect(emptyResponse.body.message).toBe('Request validation failed.');
+    });
+
+    it('rejects event creation with HTTP 400 when description or location is missing or empty', async () => {
+      const { adminToken } = await createAdminAndGetToken(
+        'admin-text-validation@example.com'
+      );
+
+      const { description: _omittedDesc, ...missingDescriptionPayload } =
+        validEventPayload;
+      const { location: _omittedLoc, ...missingLocationPayload } =
+        validEventPayload;
+
+      const invalidPayloads = [
+        missingDescriptionPayload,
+        { ...validEventPayload, description: '   ' },
+        missingLocationPayload,
+        { ...validEventPayload, location: '   ' }
+      ];
+
+      for (const payload of invalidPayloads) {
+        const response = await request(app)
+          .post('/api/events')
+          .set('Authorization', `Bearer ${adminToken}`)
+          .send(payload);
+
+        expect(response.status).toBe(400);
+        expect(response.body.success).toBe(false);
+        expect(response.body.message).toBe('Request validation failed.');
+      }
+    });
+
+    it('rejects event creation with HTTP 400 when date is missing, invalid, or in the past', async () => {
+      const { adminToken } = await createAdminAndGetToken(
+        'admin-date-validation@example.com'
+      );
+
+      const { date: _omittedDate, ...missingDatePayload } = validEventPayload;
+      const pastDate = new Date(Date.now() - 86_400_000).toISOString();
+
+      const invalidPayloads = [
+        missingDatePayload,
+        { ...validEventPayload, date: 'not-a-valid-date' },
+        { ...validEventPayload, date: pastDate }
+      ];
+
+      for (const payload of invalidPayloads) {
+        const response = await request(app)
+          .post('/api/events')
+          .set('Authorization', `Bearer ${adminToken}`)
+          .send(payload);
+
+        expect(response.status).toBe(400);
+        expect(response.body.success).toBe(false);
+        expect(response.body.message).toBe('Request validation failed.');
+      }
+    });
+
+    it('rejects event creation with HTTP 400 when ticketPrice is negative or invalid', async () => {
+      const { adminToken } = await createAdminAndGetToken(
+        'admin-price-validation@example.com'
+      );
+
+      const { ticketPrice: _omittedPrice, ...missingPricePayload } =
+        validEventPayload;
+
+      const invalidPayloads = [
+        { ...validEventPayload, ticketPrice: -1 },
+        { ...validEventPayload, ticketPrice: 'free' },
+        missingPricePayload
+      ];
+
+      for (const payload of invalidPayloads) {
+        const response = await request(app)
+          .post('/api/events')
+          .set('Authorization', `Bearer ${adminToken}`)
+          .send(payload);
+
+        expect(response.status).toBe(400);
+        expect(response.body.success).toBe(false);
+        expect(response.body.message).toBe('Request validation failed.');
+      }
+    });
+
+    it('rejects event creation with HTTP 400 when totalSeats is zero, negative, decimal, or missing', async () => {
+      const { adminToken } = await createAdminAndGetToken(
+        'admin-seats-validation@example.com'
+      );
+
+      const { totalSeats: _omittedSeats, ...missingSeatsPayload } =
+        validEventPayload;
+
+      const invalidPayloads = [
+        { ...validEventPayload, totalSeats: 0 },
+        { ...validEventPayload, totalSeats: -5 },
+        { ...validEventPayload, totalSeats: 10.5 },
+        missingSeatsPayload
+      ];
+
+      for (const payload of invalidPayloads) {
+        const response = await request(app)
+          .post('/api/events')
+          .set('Authorization', `Bearer ${adminToken}`)
+          .send(payload);
+
+        expect(response.status).toBe(400);
+        expect(response.body.success).toBe(false);
+        expect(response.body.message).toBe('Request validation failed.');
+      }
+    });
+
+    it('rejects event creation with HTTP 400 when protected or unexpected fields are provided', async () => {
+      const { adminToken } = await createAdminAndGetToken(
+        'admin-strict-validation@example.com'
+      );
+
+      const invalidPayloads = [
+        { ...validEventPayload, availableSeats: 1 },
+        { ...validEventPayload, status: 'cancelled' },
+        { ...validEventPayload, createdAt: new Date().toISOString() },
+        { ...validEventPayload, updatedAt: new Date().toISOString() },
+        { ...validEventPayload, unexpectedField: 'extra' }
+      ];
+
+      for (const payload of invalidPayloads) {
+        const response = await request(app)
+          .post('/api/events')
+          .set('Authorization', `Bearer ${adminToken}`)
+          .send(payload);
+
+        expect(response.status).toBe(400);
+        expect(response.body.success).toBe(false);
+        expect(response.body.message).toBe('Request validation failed.');
+      }
+
+      expect(await Event.countDocuments()).toBe(0);
     });
   });
 });

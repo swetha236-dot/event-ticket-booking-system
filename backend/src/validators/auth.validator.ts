@@ -1,5 +1,5 @@
-import type { RequestHandler } from 'express';
 import { z } from 'zod';
+import { validateBody } from '../middleware/validate.middleware.js';
 
 const registerSchema = z
   .object({
@@ -21,27 +21,6 @@ const loginSchema = z
     password: z.string().min(1).max(72)
   })
   .strict();
-
-const validateBody = (schema: z.ZodType): RequestHandler => {
-  return (req, res, next) => {
-    const result = schema.safeParse(req.body);
-
-    if (!result.success) {
-      res.status(400).json({
-        success: false,
-        message: 'Request validation failed.',
-        errors: result.error.issues.map((issue) => ({
-          field: issue.path.join('.'),
-          message: issue.message
-        }))
-      });
-      return;
-    }
-
-    req.body = result.data;
-    next();
-  };
-};
 
 export const validateRegister = validateBody(registerSchema);
 export const validateLogin = validateBody(loginSchema);
