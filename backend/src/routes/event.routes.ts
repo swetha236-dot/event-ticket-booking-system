@@ -40,5 +40,11 @@ eventRouter.delete(
   validateEventIdParam,
   cancelEventHandler
 );
+eventRouter.post('/:id/book', authMiddleware, (_req, res) => {
+  res.status(501).json({
+    success: false,
+    message: 'Not implemented.'
+  });
+});
 
 export default eventRouter;

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import mongoose from 'mongoose';
+import request from 'supertest';
+import app from '../../src/app.js';
 import Booking from '../../src/models/booking.model.js';
 
 describe('Booking Model', () => {
@@ -44,5 +46,20 @@ describe('Booking Model', () => {
         status: 'pending'
       })
     ).rejects.toThrow();
+  });
+});
+
+describe('Bookings API', () => {
+  describe('POST /api/events/:id/book', () => {
+    it('rejects unauthenticated requests with HTTP 401', async () => {
+      const eventId = new mongoose.Types.ObjectId().toString();
+      const response = await request(app)
+        .post(`/api/events/${eventId}/book`)
+        .send({ tickets: 2 });
+
+      expect(response.status).toBe(401);
+      expect(response.body.success).toBe(false);
+      expect(response.body.message).toBe('A bearer token is required.');
+    });
   });
 });
