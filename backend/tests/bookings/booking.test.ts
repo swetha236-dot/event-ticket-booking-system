@@ -1,8 +1,51 @@
 import { describe, expect, it } from 'vitest';
+import bcrypt from 'bcryptjs';
 import mongoose from 'mongoose';
 import request from 'supertest';
 import app from '../../src/app.js';
 import Booking from '../../src/models/booking.model.js';
+import Event from '../../src/models/event.model.js';
+import User, { type UserRole } from '../../src/models/user.model.js';
+
+const createUserAndGetToken = async (
+  email: string,
+  role: UserRole = 'user'
+) => {
+  const passwordHash = await bcrypt.hash('StrongPassword123!', 10);
+  const user = await User.create({
+    name: role === 'admin' ? 'Admin User' : 'Regular User',
+    email,
+    passwordHash,
+    role
+  });
+
+  const loginResponse = await request(app).post('/api/auth/login').send({
+    email,
+    password: 'StrongPassword123!'
+  });
+
+  return {
+    user,
+    token: loginResponse.body.data.token as string
+  };
+};
+
+const createUpcomingEvent = async (
+  createdBy: mongoose.Types.ObjectId,
+  overrides: Record<string, unknown> = {}
+) =>
+  Event.create({
+    title: 'Music Fest 2027',
+    description: 'Live outdoor music festival',
+    date: new Date(Date.now() + 86_400_000),
+    location: 'Bengaluru',
+    ticketPrice: 499,
+    totalSeats: 100,
+    availableSeats: 100,
+    status: 'upcoming',
+    createdBy,
+    ...overrides
+  });
 
 describe('Booking Model', () => {
   it('creates a confirmed booking with timestamps and rejects invalid tickets or status', async () => {
@@ -60,6 +103,51 @@ describe('Bookings API', () => {
       expect(response.status).toBe(401);
       expect(response.body.success).toBe(false);
       expect(response.body.message).toBe('A bearer token is required.');
+    });
+
+    it('creates a confirmed booking, calculates totalPrice, and decrements availableSeats', async () => {
+      const { user: adminUser } = await createUserAndGetToken(
+        'book-admin@example.com',
+        'admin'
+      );
+      const { user: regularUser, token: userToken } =
+        await createUserAndGetToken('book-user@example.com', 'user');
+
+      const event = await createUpcomingEvent(adminUser._id, {
+        ticketPrice: 499,
+        totalSeats: 100,
+        availableSeats: 100
+      });
+
+      const response = await request(app)
+        .post(`/api/events/${event._id.toString()}/book`)
+        .set('Authorization', `Bearer ${userToken}`)
+        .send({ tickets: 2 });
+
+      expect(response.status).toBe(201);
+      expect(response.body.success).toBe(true);
+      expect(response.body.data.availableSeats).toBe(98);
+      expect(response.body.data.booking).toMatchObject({
+        user: regularUser._id.toString(),
+        event: event._id.toString(),
+        tickets: 2,
+        ticketPrice: 499,
+        totalPrice: 998,
+        status: 'confirmed'
+      });
+      expect(typeof response.body.data.booking.id).toBe('string');
+      expect(typeof response.body.data.booking.createdAt).toBe('string');
+      expect(typeof response.body.data.booking.updatedAt).toBe('string');
+
+      const updatedEvent = await Event.findById(event._id);
+      expect(updatedEvent?.availableSeats).toBe(98);
+
+      const storedBooking = await Booking.findById(
+        response.body.data.booking.id
+      );
+      expect(storedBooking).not.toBeNull();
+      expect(storedBooking!.totalPrice).toBe(998);
+      expect(storedBooking!.status).toBe('confirmed');
     });
   });
 });

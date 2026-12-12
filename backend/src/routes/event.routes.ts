@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { bookTicketsHandler } from '../controllers/booking.controller.js';
 import {
   cancelEventHandler,
   createEventHandler,
@@ -7,6 +8,7 @@ import {
   updateEventHandler
 } from '../controllers/event.controller.js';
 import authMiddleware, { requireAdmin } from '../middleware/auth.middleware.js';
+import { validateBookTickets } from '../validators/booking.validator.js';
 import {
   validateCreateEvent,
   validateEventIdParam,
@@ -40,11 +42,11 @@ eventRouter.delete(
   validateEventIdParam,
   cancelEventHandler
 );
-eventRouter.post('/:id/book', authMiddleware, (_req, res) => {
-  res.status(501).json({
-    success: false,
-    message: 'Not implemented.'
-  });
-});
+eventRouter.post(
+  '/:id/book',
+  authMiddleware,
+  validateBookTickets,
+  bookTicketsHandler
+);
 
 export default eventRouter;
