@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import {
+  cancelEventHandler,
   createEventHandler,
   getEventByIdHandler,
   listEventsHandler,
@@ -32,11 +33,12 @@ eventRouter.put(
   validateUpdateEvent,
   updateEventHandler
 );
-eventRouter.delete('/:id', authMiddleware, requireAdmin, (_req, res) => {
-  res.status(501).json({
-    success: false,
-    message: 'Not implemented.'
-  });
-});
+eventRouter.delete(
+  '/:id',
+  authMiddleware,
+  requireAdmin,
+  validateEventIdParam,
+  cancelEventHandler
+);
 
 export default eventRouter;

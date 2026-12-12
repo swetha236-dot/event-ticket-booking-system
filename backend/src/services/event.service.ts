@@ -168,10 +168,26 @@ export const updateEventById = async (
   existingEvent.location = input.location;
   existingEvent.ticketPrice = input.ticketPrice;
   existingEvent.totalSeats = input.totalSeats;
-
-
   existingEvent.availableSeats = input.totalSeats - bookedSeats;
 
+  await existingEvent.save();
+
+  return toPublicEvent(existingEvent);
+};
+
+/**
+ * Soft-cancels an event by updating its status to cancelled.
+ */
+export const cancelEventById = async (
+  eventId: string
+): Promise<PublicEvent | null> => {
+  const existingEvent = await Event.findById(eventId);
+
+  if (!existingEvent) {
+    return null;
+  }
+
+  existingEvent.status = 'cancelled';
   await existingEvent.save();
 
   return toPublicEvent(existingEvent);

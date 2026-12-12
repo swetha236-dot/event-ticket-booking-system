@@ -724,5 +724,42 @@ describe('Events API', () => {
       expect(response.body.success).toBe(false);
       expect(response.body.message).toBe('Administrator access is required.');
     });
+
+    it('soft-cancels an upcoming event and excludes it from upcoming event listings', async () => {
+      const { adminUser, adminToken } = await createAdminAndGetToken(
+        'admin-cancel@example.com'
+      );
+
+      const event = await Event.create({
+        ...validEventPayload,
+        date: new Date(validEventPayload.date),
+        totalSeats: 100,
+        availableSeats: 85,
+        status: 'upcoming',
+        createdBy: adminUser._id
+      });
+
+      const response = await request(app)
+        .delete(`/api/events/${event._id.toString()}`)
+        .set('Authorization', `Bearer ${adminToken}`);
+
+      expect(response.status).toBe(200);
+      expect(response.body.success).toBe(true);
+      expect(response.body.data.event).toMatchObject({
+        id: event._id.toString(),
+        status: 'cancelled',
+        totalSeats: 100,
+        availableSeats: 85
+      });
+
+      const storedEvent = await Event.findById(event._id);
+      expect(storedEvent).not.toBeNull();
+      expect(storedEvent!.status).toBe('cancelled');
+      expect(storedEvent!.availableSeats).toBe(85);
+
+      const listResponse = await request(app).get('/api/events');
+      expect(listResponse.status).toBe(200);
+      expect(listResponse.body.data.events).toEqual([]);
+    });
   });
 });

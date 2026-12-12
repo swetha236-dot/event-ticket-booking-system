@@ -1,12 +1,26 @@
-import type { RequestHandler } from 'express';
+import type { RequestHandler, Response } from 'express';
 import mongoose from 'mongoose';
 import {
+  cancelEventById,
   createEvent,
   getEventById,
   listUpcomingEvents,
   updateEventById,
-  type CreateEventInput
+  type CreateEventInput,
+  type PublicEvent
 } from '../services/event.service.js';
+
+const sendEventOrNotFound = (
+  res: Response,
+  event: PublicEvent | null
+): void => {
+  if (!event) {
+    res.status(404).json({ success: false, message: 'Event not found.' });
+    return;
+  }
+
+  res.status(200).json({ success: true, data: { event } });
+};
 
 /**
  * Handles POST /api/events to create a new event for the authenticated admin.
@@ -59,13 +73,7 @@ export const getEventByIdHandler: RequestHandler<{ id: string }> = async (
 ) => {
   try {
     const event = await getEventById(req.params.id);
-
-    if (!event) {
-      res.status(404).json({ success: false, message: 'Event not found.' });
-      return;
-    }
-
-    res.status(200).json({ success: true, data: { event } });
+    sendEventOrNotFound(res, event);
   } catch (error) {
     next(error);
   }
@@ -81,13 +89,23 @@ export const updateEventHandler: RequestHandler<
 > = async (req, res, next) => {
   try {
     const event = await updateEventById(req.params.id, req.body);
+    sendEventOrNotFound(res, event);
+  } catch (error) {
+    next(error);
+  }
+};
 
-    if (!event) {
-      res.status(404).json({ success: false, message: 'Event not found.' });
-      return;
-    }
-
-    res.status(200).json({ success: true, data: { event } });
+/**
+ * Handles DELETE /api/events/:id to soft-cancel an event for an admin.
+ */
+export const cancelEventHandler: RequestHandler<{ id: string }> = async (
+  req,
+  res,
+  next
+) => {
+  try {
+    const event = await cancelEventById(req.params.id);
+    sendEventOrNotFound(res, event);
   } catch (error) {
     next(error);
   }
