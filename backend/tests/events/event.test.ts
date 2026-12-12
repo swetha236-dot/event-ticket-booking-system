@@ -607,5 +607,90 @@ describe('Events API', () => {
         existingEvent.updatedAt.getTime()
       );
     });
+
+    it('returns HTTP 400 for invalid event ID and HTTP 404 for nonexistent event', async () => {
+      const { adminToken } = await createAdminAndGetToken(
+        'admin-put-errors@example.com'
+      );
+
+      const invalidIdResponse = await request(app)
+        .put('/api/events/not-a-valid-id')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send(validEventPayload);
+
+      expect(invalidIdResponse.status).toBe(400);
+      expect(invalidIdResponse.body.success).toBe(false);
+      expect(invalidIdResponse.body.message).toBe('Request validation failed.');
+
+      const nonexistentId = new mongoose.Types.ObjectId().toString();
+      const notFoundResponse = await request(app)
+        .put(`/api/events/${nonexistentId}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send(validEventPayload);
+
+      expect(notFoundResponse.status).toBe(404);
+      expect(notFoundResponse.body.success).toBe(false);
+      expect(notFoundResponse.body.message).toBe('Event not found.');
+    });
+
+    it('rejects invalid update fields and protected fields with HTTP 400', async () => {
+      const { adminUser, adminToken } = await createAdminAndGetToken(
+        'admin-put-validation@example.com'
+      );
+
+      const existingEvent = await Event.create({
+        ...validEventPayload,
+        date: new Date(validEventPayload.date),
+        availableSeats: validEventPayload.totalSeats,
+        status: 'upcoming',
+        createdBy: adminUser._id
+      });
+
+      const pastDatePayload = {
+        ...validEventPayload,
+        date: new Date(Date.now() - 86_400_000).toISOString()
+      };
+      const protectedFieldPayload = {
+        ...validEventPayload,
+        availableSeats: 5
+      };
+
+      for (const payload of [pastDatePayload, protectedFieldPayload]) {
+        const response = await request(app)
+          .put(`/api/events/${existingEvent._id.toString()}`)
+          .set('Authorization', `Bearer ${adminToken}`)
+          .send(payload);
+
+        expect(response.status).toBe(400);
+        expect(response.body.success).toBe(false);
+        expect(response.body.message).toBe('Request validation failed.');
+      }
+    });
+
+    it('rejects reducing totalSeats below already-booked seats with HTTP 409', async () => {
+      const { adminUser, adminToken } = await createAdminAndGetToken(
+        'admin-put-conflict@example.com'
+      );
+
+      const existingEvent = await Event.create({
+        ...validEventPayload,
+        date: new Date(validEventPayload.date),
+        totalSeats: 100,
+        availableSeats: 90,
+        status: 'upcoming',
+        createdBy: adminUser._id
+      });
+
+      const response = await request(app)
+        .put(`/api/events/${existingEvent._id.toString()}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ ...validEventPayload, totalSeats: 5 });
+
+      expect(response.status).toBe(409);
+      expect(response.body.success).toBe(false);
+      expect(response.body.message).toBe(
+        'Total seats cannot be less than already booked seats.'
+      );
+    });
   });
 });

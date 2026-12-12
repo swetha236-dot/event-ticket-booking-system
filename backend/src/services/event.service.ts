@@ -36,6 +36,16 @@ export interface UpcomingEventsResult {
   pagination: PaginationMeta;
 }
 
+export class EventError extends Error {
+  constructor(
+    message: string,
+    public readonly statusCode: number
+  ) {
+    super(message);
+    this.name = 'EventError';
+  }
+}
+
 interface EventRecord {
   _id: { toString(): string };
   title: string;
@@ -142,7 +152,15 @@ export const updateEventById = async (
     return null;
   }
 
-  const bookedSeats = existingEvent.totalSeats - existingEvent.availableSeats;
+  const bookedSeats =
+    existingEvent.totalSeats - existingEvent.availableSeats;
+
+  if (input.totalSeats < bookedSeats) {
+    throw new EventError(
+      'Total seats cannot be less than already booked seats.',
+      409
+    );
+  }
 
   existingEvent.title = input.title;
   existingEvent.description = input.description;
@@ -150,6 +168,8 @@ export const updateEventById = async (
   existingEvent.location = input.location;
   existingEvent.ticketPrice = input.ticketPrice;
   existingEvent.totalSeats = input.totalSeats;
+
+
   existingEvent.availableSeats = input.totalSeats - bookedSeats;
 
   await existingEvent.save();

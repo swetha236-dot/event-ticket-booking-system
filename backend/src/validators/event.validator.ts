@@ -40,6 +40,7 @@ const createEventSchema = z
     location: nonEmptyText,
     ticketPrice: z.number().nonnegative(),
     totalSeats: z.number().int().positive()
+
   })
   .strict();
 
@@ -61,3 +62,4 @@ export const validateCreateEvent = validateBody(createEventSchema);
 export const validateUpdateEvent = validateBody(createEventSchema);
 export const validateListEventsQuery = validateQuery(listEventsQuerySchema);
 export const validateEventIdParam = validateParams(eventIdParamsSchema);
+

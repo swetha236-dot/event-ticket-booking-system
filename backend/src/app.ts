@@ -2,6 +2,7 @@ import express, { type ErrorRequestHandler } from 'express';
 import cors from 'cors';
 import authRouter from './routes/auth.routes.js';
 import eventRouter from './routes/event.routes.js';
+import { EventError } from './services/event.service.js';
 
 const app = express();
 
@@ -22,6 +23,14 @@ const errorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
     res.status(400).json({
       success: false,
       message: 'Malformed JSON request body.',
+    });
+    return;
+  }
+
+  if (error instanceof EventError) {
+    res.status(error.statusCode).json({
+      success: false,
+      message: error.message,
     });
     return;
   }
