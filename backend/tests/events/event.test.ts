@@ -318,5 +318,152 @@ describe('Events API', () => {
         }
       });
     });
+
+    it('returns only upcoming non-cancelled events sorted by ascending date', async () => {
+      const { adminUser } = await createAdminAndGetToken(
+        'admin-listing@example.com'
+      );
+
+      const now = Date.now();
+      await Event.create([
+        {
+          title: 'Later Upcoming Event',
+          description: 'Occurs in 3 days',
+          date: new Date(now + 3 * 86_400_000),
+          location: 'Chennai',
+          ticketPrice: 300,
+          totalSeats: 50,
+          availableSeats: 50,
+          status: 'upcoming',
+          createdBy: adminUser._id
+        },
+        {
+          title: 'Sooner Upcoming Event',
+          description: 'Occurs tomorrow',
+          date: new Date(now + 86_400_000),
+          location: 'Bengaluru',
+          ticketPrice: 200,
+          totalSeats: 50,
+          availableSeats: 50,
+          status: 'upcoming',
+          createdBy: adminUser._id
+        },
+        {
+          title: 'Past Event',
+          description: 'Occurred yesterday',
+          date: new Date(now - 86_400_000),
+          location: 'Mumbai',
+          ticketPrice: 100,
+          totalSeats: 50,
+          availableSeats: 50,
+          status: 'upcoming',
+          createdBy: adminUser._id
+        },
+        {
+          title: 'Cancelled Future Event',
+          description: 'Cancelled upcoming event',
+          date: new Date(now + 2 * 86_400_000),
+          location: 'Delhi',
+          ticketPrice: 150,
+          totalSeats: 50,
+          availableSeats: 50,
+          status: 'cancelled',
+          createdBy: adminUser._id
+        }
+      ]);
+
+      const response = await request(app).get('/api/events');
+
+      expect(response.status).toBe(200);
+      expect(response.body.success).toBe(true);
+      expect(
+        response.body.data.events.map((event: { title: string }) => event.title)
+      ).toEqual(['Sooner Upcoming Event', 'Later Upcoming Event']);
+      expect(response.body.data.pagination).toEqual({
+        page: 1,
+        limit: 10,
+        total: 2,
+        totalPages: 1
+      });
+    });
+
+    it('supports page and limit query parameters for pagination', async () => {
+      const { adminUser } = await createAdminAndGetToken(
+        'admin-pagination@example.com'
+      );
+
+      const now = Date.now();
+      await Event.create([
+        {
+          title: 'Event 1',
+          description: 'First event',
+          date: new Date(now + 86_400_000),
+          location: 'Bengaluru',
+          ticketPrice: 100,
+          totalSeats: 20,
+          availableSeats: 20,
+          status: 'upcoming',
+          createdBy: adminUser._id
+        },
+        {
+          title: 'Event 2',
+          description: 'Second event',
+          date: new Date(now + 2 * 86_400_000),
+          location: 'Chennai',
+          ticketPrice: 200,
+          totalSeats: 20,
+          availableSeats: 20,
+          status: 'upcoming',
+          createdBy: adminUser._id
+        },
+        {
+          title: 'Event 3',
+          description: 'Third event',
+          date: new Date(now + 3 * 86_400_000),
+          location: 'Hyderabad',
+          ticketPrice: 300,
+          totalSeats: 20,
+          availableSeats: 20,
+          status: 'upcoming',
+          createdBy: adminUser._id
+        }
+      ]);
+
+      const response = await request(app).get('/api/events?page=2&limit=2');
+
+      expect(response.status).toBe(200);
+      expect(response.body.success).toBe(true);
+      expect(
+        response.body.data.events.map((event: { title: string }) => event.title)
+      ).toEqual(['Event 3']);
+      expect(response.body.data.pagination).toEqual({
+        page: 2,
+        limit: 2,
+        total: 3,
+        totalPages: 2
+      });
+    });
+
+    it('rejects invalid page or limit query parameters with HTTP 400', async () => {
+      const invalidQueries = [
+        '/api/events?page=0',
+        '/api/events?page=-1',
+        '/api/events?page=1.5',
+        '/api/events?page=abc',
+        '/api/events?limit=0',
+        '/api/events?limit=-5',
+        '/api/events?limit=2.5',
+        '/api/events?limit=abc',
+        '/api/events?limit=101'
+      ];
+
+      for (const url of invalidQueries) {
+        const response = await request(app).get(url);
+
+        expect(response.status).toBe(400);
+        expect(response.body.success).toBe(false);
+        expect(response.body.message).toBe('Request validation failed.');
+      }
+    });
   });
 });

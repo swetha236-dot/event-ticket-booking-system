@@ -1,12 +1,13 @@
-import type { RequestHandler } from 'express';
+import type { Request, RequestHandler, Response } from 'express';
 import type { z } from 'zod';
 
-/**
- * Validates `req.body` against a Zod schema and replaces it with parsed data.
- */
-export const validateBody = (schema: z.ZodType): RequestHandler => {
+const createValidator = (
+  schema: z.ZodType,
+  getInput: (req: Request) => unknown,
+  onSuccess: (req: Request, res: Response, data: unknown) => void
+): RequestHandler => {
   return (req, res, next) => {
-    const result = schema.safeParse(req.body);
+    const result = schema.safeParse(getInput(req));
 
     if (!result.success) {
       res.status(400).json({
@@ -20,7 +21,31 @@ export const validateBody = (schema: z.ZodType): RequestHandler => {
       return;
     }
 
-    req.body = result.data;
+    onSuccess(req, res, result.data);
     next();
   };
 };
+
+/**
+ * Validates `req.body` against a Zod schema and replaces it with parsed data.
+ */
+export const validateBody = (schema: z.ZodType): RequestHandler =>
+  createValidator(
+    schema,
+    (req) => req.body,
+    (req, _res, data) => {
+      req.body = data;
+    }
+  );
+
+/**
+ * Validates `req.query` against a Zod schema and stores parsed data in `res.locals.validatedQuery`.
+ */
+export const validateQuery = (schema: z.ZodType): RequestHandler =>
+  createValidator(
+    schema,
+    (req) => req.query,
+    (_req, res, data) => {
+      res.locals.validatedQuery = data;
+    }
+  );

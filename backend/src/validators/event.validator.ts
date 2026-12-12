@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { validateBody } from '../middleware/validate.middleware.js';
+import { validateBody, validateQuery } from '../middleware/validate.middleware.js';
 
 const nonEmptyText = z.string().trim().min(1);
 
@@ -15,6 +15,18 @@ const futureDate = z
     message: 'Event date must be in the future.'
   });
 
+const positiveIntQueryParam = (defaultValue: number, max?: number) =>
+  z.preprocess(
+    (value) => (value === undefined ? String(defaultValue) : value),
+    z
+      .string()
+      .regex(/^[1-9]\d*$/, 'Must be a positive integer.')
+      .transform(Number)
+      .refine((num) => max === undefined || num <= max, {
+        message: `Must be at most ${max}.`
+      })
+  );
+
 const createEventSchema = z
   .object({
     title: nonEmptyText,
@@ -26,4 +38,10 @@ const createEventSchema = z
   })
   .strict();
 
+const listEventsQuerySchema = z.object({
+  page: positiveIntQueryParam(1),
+  limit: positiveIntQueryParam(10, 100)
+});
+
 export const validateCreateEvent = validateBody(createEventSchema);
+export const validateListEventsQuery = validateQuery(listEventsQuerySchema);

@@ -35,11 +35,12 @@ export const createEventHandler: RequestHandler<
 /**
  * Handles GET /api/events to list public upcoming events.
  */
-export const listEventsHandler: RequestHandler = async (req, res, next) => {
+export const listEventsHandler: RequestHandler = async (_req, res, next) => {
   try {
-    const page = req.query.page ? Number(req.query.page) : 1;
-    const limit = req.query.limit ? Number(req.query.limit) : 10;
-    const result = await listUpcomingEvents(page, limit);
+    const query = res.locals.validatedQuery as
+      | { page?: number; limit?: number }
+      | undefined;
+    const result = await listUpcomingEvents(query?.page, query?.limit);
     res.status(200).json({ success: true, data: result });
   } catch (error) {
     next(error);
