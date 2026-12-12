@@ -533,5 +533,27 @@ describe('Events API', () => {
       expect(response.body.success).toBe(false);
       expect(response.body.message).toBe('A bearer token is required.');
     });
+
+    it('rejects authenticated non-admin users with HTTP 403', async () => {
+      const registerResponse = await request(app)
+        .post('/api/auth/register')
+        .send({
+          name: 'Regular User',
+          email: 'put-user@example.com',
+          password: 'StrongPassword123!'
+        });
+
+      const userToken = registerResponse.body.data.token as string;
+      const eventId = new mongoose.Types.ObjectId().toString();
+
+      const response = await request(app)
+        .put(`/api/events/${eventId}`)
+        .set('Authorization', `Bearer ${userToken}`)
+        .send(validEventPayload);
+
+      expect(response.status).toBe(403);
+      expect(response.body.success).toBe(false);
+      expect(response.body.message).toBe('Administrator access is required.');
+    });
   });
 });

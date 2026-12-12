@@ -22,7 +22,7 @@ eventRouter.post(
   validateCreateEvent,
   createEventHandler
 );
-eventRouter.put('/:id', authMiddleware, (_req, res) => {
+eventRouter.put('/:id', authMiddleware, requireAdmin, (_req, res) => {
   res.status(501).json({
     success: false,
     message: 'Not implemented.'
