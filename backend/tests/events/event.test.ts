@@ -693,4 +693,36 @@ describe('Events API', () => {
       );
     });
   });
+
+  describe('DELETE /api/events/:id', () => {
+    it('rejects unauthenticated requests with HTTP 401', async () => {
+      const eventId = new mongoose.Types.ObjectId().toString();
+      const response = await request(app).delete(`/api/events/${eventId}`);
+
+      expect(response.status).toBe(401);
+      expect(response.body.success).toBe(false);
+      expect(response.body.message).toBe('A bearer token is required.');
+    });
+
+    it('rejects authenticated non-admin users with HTTP 403', async () => {
+      const registerResponse = await request(app)
+        .post('/api/auth/register')
+        .send({
+          name: 'Regular User',
+          email: 'delete-user@example.com',
+          password: 'StrongPassword123!'
+        });
+
+      const userToken = registerResponse.body.data.token as string;
+      const eventId = new mongoose.Types.ObjectId().toString();
+
+      const response = await request(app)
+        .delete(`/api/events/${eventId}`)
+        .set('Authorization', `Bearer ${userToken}`);
+
+      expect(response.status).toBe(403);
+      expect(response.body.success).toBe(false);
+      expect(response.body.message).toBe('Administrator access is required.');
+    });
+  });
 });
