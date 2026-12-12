@@ -196,3 +196,19 @@ export const cancelEventById = async (
 
   return toPublicEvent(existingEvent);
 };
+
+/**
+ * Atomically adds seat capacity to an upcoming event while preserving booked seats.
+ */
+export const addSeatsToEvent = async (
+  eventId: string,
+  seats: number
+): Promise<PublicEvent | null> => {
+  const updatedEvent = await Event.findOneAndUpdate(
+    { _id: eventId, status: 'upcoming' },
+    { $inc: { totalSeats: seats, availableSeats: seats } },
+    { returnDocument: 'after' }
+  );
+
+  return updatedEvent ? toPublicEvent(updatedEvent) : null;
+};

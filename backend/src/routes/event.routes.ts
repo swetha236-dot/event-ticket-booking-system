@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { bookTicketsHandler } from '../controllers/booking.controller.js';
 import {
+  addSeatsHandler,
   cancelEventHandler,
   createEventHandler,
   getEventByIdHandler,
@@ -10,6 +11,7 @@ import {
 import authMiddleware, { requireAdmin } from '../middleware/auth.middleware.js';
 import { validateBookTickets } from '../validators/booking.validator.js';
 import {
+  validateAddSeats,
   validateCreateEvent,
   validateEventIdParam,
   validateListEventsQuery,
@@ -53,12 +55,8 @@ eventRouter.post(
   '/:id/add-seats',
   authMiddleware,
   requireAdmin,
-  (_req, res) => {
-    res.status(501).json({
-      success: false,
-      message: 'Not implemented.'
-    });
-  }
+  validateAddSeats,
+  addSeatsHandler
 );
 
 export default eventRouter;

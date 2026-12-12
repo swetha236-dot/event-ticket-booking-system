@@ -368,5 +368,36 @@ describe('Bookings API', () => {
         'Administrator access is required.'
       );
     });
+
+    it('increases totalSeats and availableSeats while preserving booked seats', async () => {
+      const { user: adminUser, token: adminToken } =
+        await createUserAndGetToken('add-seats-admin@example.com', 'admin');
+
+      const event = await createUpcomingEvent(adminUser._id, {
+        totalSeats: 100,
+        availableSeats: 80
+      });
+
+      const response = await request(app)
+        .post(`/api/events/${event._id.toString()}/add-seats`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ seats: 50 });
+
+      expect(response.status).toBe(200);
+      expect(response.body.success).toBe(true);
+      expect(response.body.data.event).toMatchObject({
+        id: event._id.toString(),
+        totalSeats: 150,
+        availableSeats: 130,
+        status: 'upcoming'
+      });
+
+      const updatedEvent = await Event.findById(event._id);
+      expect(updatedEvent?.totalSeats).toBe(150);
+      expect(updatedEvent?.availableSeats).toBe(130);
+      expect(
+        updatedEvent!.totalSeats - updatedEvent!.availableSeats
+      ).toBe(20);
+    });
   });
 });

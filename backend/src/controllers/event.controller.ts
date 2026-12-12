@@ -1,6 +1,7 @@
 import type { RequestHandler, Response } from 'express';
 import mongoose from 'mongoose';
 import {
+  addSeatsToEvent,
   cancelEventById,
   createEvent,
   getEventById,
@@ -105,6 +106,22 @@ export const cancelEventHandler: RequestHandler<{ id: string }> = async (
 ) => {
   try {
     const event = await cancelEventById(req.params.id);
+    sendEventOrNotFound(res, event);
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Handles POST /api/events/:id/add-seats to increase seat capacity for an admin.
+ */
+export const addSeatsHandler: RequestHandler<
+  { id: string },
+  unknown,
+  { seats: number }
+> = async (req, res, next) => {
+  try {
+    const event = await addSeatsToEvent(req.params.id, req.body.seats);
     sendEventOrNotFound(res, event);
   } catch (error) {
     next(error);
