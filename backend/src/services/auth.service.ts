@@ -1,5 +1,6 @@
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
+import mongoose from 'mongoose';
 import User, { type UserRole } from '../models/user.model.js';
 
 const PASSWORD_HASH_ROUNDS = 12;
@@ -45,7 +46,10 @@ export class AuthError extends Error {
   }
 }
 
-const getJwtSecret = (): string => {
+/**
+ * Reads and validates the JWT signing secret from the environment.
+ */
+export const getJwtSecret = (): string => {
   const secret = process.env.JWT_SECRET;
 
   if (!secret || Buffer.byteLength(secret, 'utf8') < 32) {
@@ -138,6 +142,10 @@ export const loginUser = async ({
 export const getCurrentUser = async (
   userId: string
 ): Promise<PublicUser | null> => {
+  if (!mongoose.isValidObjectId(userId)) {
+    return null;
+  }
+
   const user = await User.findById(userId).select('name email role');
 
   if (!user) {

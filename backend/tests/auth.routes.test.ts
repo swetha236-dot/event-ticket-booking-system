@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
+import mongoose from 'mongoose';
 import request from 'supertest';
 import app from '../src/app.js';
 import User from '../src/models/user.model.js';
@@ -302,10 +303,126 @@ describe('authentication routes', () => {
     });
   });
 
-  it('requires a bearer token for the current-user route', async () => {
-    const response = await request(app).get('/api/auth/me');
+  describe('GET /api/auth/me', () => {
+    it('rejects a request without a bearer token', async () => {
+      const response = await request(app).get('/api/auth/me');
 
-    expect(response.status).toBe(401);
-    expect(response.body.message).toBe('A bearer token is required.');
+      expect(response.status).toBe(401);
+      expect(response.body.success).toBe(false);
+      expect(response.body.message).toBe('A bearer token is required.');
+    });
+
+    it('rejects a request with a non-Bearer authorization header', async () => {
+      const response = await request(app)
+        .get('/api/auth/me')
+        .set('Authorization', 'Basic dXNlcjpwYXNz');
+
+      expect(response.status).toBe(401);
+      expect(response.body.success).toBe(false);
+      expect(response.body.message).toBe('A bearer token is required.');
+    });
+
+    it('rejects an invalid JWT token', async () => {
+      const response = await request(app)
+        .get('/api/auth/me')
+        .set('Authorization', 'Bearer invalid.jwt.token');
+
+      expect(response.status).toBe(401);
+      expect(response.body.success).toBe(false);
+      expect(response.body.message).toBe('The bearer token is invalid or expired.');
+    });
+
+    it('rejects an expired JWT token', async () => {
+      const registerResponse = await request(app).post('/api/auth/register').send({
+        name: 'Charlie Brown',
+        email: 'charlie@example.com',
+        password: 'StrongPassword123!'
+      });
+
+      const expiredToken = jwt.sign(
+        { sub: registerResponse.body.data.user.id, role: 'user' },
+        process.env.JWT_SECRET!,
+        { algorithm: 'HS256', expiresIn: -10 }
+      );
+
+      const response = await request(app)
+        .get('/api/auth/me')
+        .set('Authorization', `Bearer ${expiredToken}`);
+
+      expect(response.status).toBe(401);
+      expect(response.body.success).toBe(false);
+      expect(response.body.message).toBe('The bearer token is invalid or expired.');
+    });
+
+    it('rejects a token with an empty subject claim', async () => {
+      const emptySubToken = jwt.sign({ sub: '   ' }, process.env.JWT_SECRET!, {
+        algorithm: 'HS256',
+        expiresIn: '1h'
+      });
+
+      const response = await request(app)
+        .get('/api/auth/me')
+        .set('Authorization', `Bearer ${emptySubToken}`);
+
+      expect(response.status).toBe(401);
+      expect(response.body.success).toBe(false);
+      expect(response.body.message).toBe('The bearer token is invalid.');
+    });
+
+    it('returns the current authenticated user for a valid token', async () => {
+      const registerResponse = await request(app).post('/api/auth/register').send({
+        name: 'Charlie Brown',
+        email: 'charlie@example.com',
+        password: 'StrongPassword123!'
+      });
+
+      const token = registerResponse.body.data.token as string;
+      const response = await request(app)
+        .get('/api/auth/me')
+        .set('Authorization', `Bearer ${token}`);
+
+      expect(response.status).toBe(200);
+      expect(response.body.success).toBe(true);
+      expect(response.body.data.user).toEqual({
+        id: registerResponse.body.data.user.id,
+        name: 'Charlie Brown',
+        email: 'charlie@example.com',
+        role: 'user'
+      });
+      expect(response.body.data.user).not.toHaveProperty('passwordHash');
+    });
+
+    it('returns 404 when a valid token refers to a deleted user', async () => {
+      const nonExistentId = new mongoose.Types.ObjectId().toString();
+      const token = jwt.sign(
+        { sub: nonExistentId, role: 'user' },
+        process.env.JWT_SECRET!,
+        { algorithm: 'HS256', expiresIn: '1h' }
+      );
+
+      const response = await request(app)
+        .get('/api/auth/me')
+        .set('Authorization', `Bearer ${token}`);
+
+      expect(response.status).toBe(404);
+      expect(response.body.success).toBe(false);
+      expect(response.body.message).toBe('User not found.');
+    });
+
+    it('handles a valid token whose subject is not a valid ObjectId without throwing 500', async () => {
+      const token = jwt.sign(
+        { sub: 'non-existent-subject', role: 'user' },
+        process.env.JWT_SECRET!,
+        { algorithm: 'HS256', expiresIn: '1h' }
+      );
+
+      const response = await request(app)
+        .get('/api/auth/me')
+        .set('Authorization', `Bearer ${token}`);
+
+      expect(response.status).toBe(404);
+      expect(response.body.success).toBe(false);
+      expect(response.body.message).toBe('User not found.');
+    });
   });
 });
