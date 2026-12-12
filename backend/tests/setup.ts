@@ -1,0 +1,53 @@
+
+import fs from 'node:fs';
+import mongoose from 'mongoose';
+import { MongoMemoryServer } from 'mongodb-memory-server';
+import {
+  beforeAll,
+  afterAll,
+  afterEach,
+} from 'vitest';
+
+const TEST_JWT_SECRET = 'test-jwt-secret-must-be-at-least-32-bytes-long';
+const WINDOWS_LOCAL_MONGOD = 'C:\\Program Files\\MongoDB\\Server\\9.0\\bin\\mongod.exe';
+
+let mongoServer: MongoMemoryServer;
+
+const resolveMongoBinaryOptions = () => {
+  if (process.env.MONGOMS_SYSTEM_BINARY) {
+    return { systemBinary: process.env.MONGOMS_SYSTEM_BINARY };
+  }
+
+  if (process.platform === 'win32' && fs.existsSync(WINDOWS_LOCAL_MONGOD)) {
+    return { systemBinary: WINDOWS_LOCAL_MONGOD };
+  }
+
+  return undefined;
+};
+
+beforeAll(async () => {
+  process.env.JWT_SECRET ??= TEST_JWT_SECRET;
+
+  const binaryOptions = resolveMongoBinaryOptions();
+  mongoServer = await MongoMemoryServer.create(
+    binaryOptions ? { binary: binaryOptions } : undefined
+  );
+
+  await mongoose.connect(mongoServer.getUri());
+});
+
+afterEach(async () => {
+  const collections = mongoose.connection.collections;
+
+  for (const collection of Object.values(collections)) {
+    await collection.deleteMany({});
+  }
+});
+
+afterAll(async () => {
+  await mongoose.disconnect();
+
+  if (mongoServer) {
+    await mongoServer.stop();
+  }
+});

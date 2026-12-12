@@ -1,0 +1,126 @@
+import bcrypt from 'bcryptjs';
+import jwt from 'jsonwebtoken';
+import User from '../models/user.model.js';
+
+const PASSWORD_HASH_ROUNDS = 12;
+
+export interface RegisterInput {
+  name: string;
+  email: string;
+  password: string;
+}
+
+export interface LoginInput {
+  email: string;
+  password: string;
+}
+
+export interface PublicUser {
+  id: string;
+  name: string;
+  email: string;
+}
+
+export interface AuthResult {
+  token: string;
+  user: PublicUser;
+}
+
+export class AuthError extends Error {
+  constructor(
+    message: string,
+    public readonly statusCode: number
+  ) {
+    super(message);
+    this.name = 'AuthError';
+  }
+}
+
+const getJwtSecret = (): string => {
+  const secret = process.env.JWT_SECRET;
+
+  if (!secret || Buffer.byteLength(secret, 'utf8') < 32) {
+    throw new Error('JWT_SECRET must be set to a value of at least 32 bytes.');
+  }
+
+  return secret;
+};
+
+const createAuthResult = (
+  user: { _id: { toString(): string }; name: string; email: string },
+  secret: string
+): AuthResult => {
+  const id = user._id.toString();
+  const token = jwt.sign({ sub: id }, secret, {
+    algorithm: 'HS256',
+    expiresIn: '1h'
+  });
+
+  return {
+    token,
+    user: { id, name: user.name, email: user.email }
+  };
+};
+
+const isDuplicateKeyError = (error: unknown): boolean =>
+  typeof error === 'object' &&
+  error !== null &&
+  'code' in error &&
+  error.code === 11000;
+
+export const registerUser = async ({
+  name,
+  email,
+  password
+}: RegisterInput): Promise<AuthResult> => {
+  const secret = getJwtSecret();
+  const passwordHash = await bcrypt.hash(password, PASSWORD_HASH_ROUNDS);
+
+  try {
+    const user = await User.create({
+      name: name.trim(),
+      email: email.trim().toLowerCase(),
+      passwordHash
+    });
+
+    return createAuthResult(user, secret);
+  } catch (error) {
+    if (isDuplicateKeyError(error)) {
+      throw new AuthError('An account with this email already exists.', 409);
+    }
+
+    throw error;
+  }
+};
+
+export const loginUser = async ({
+  email,
+  password
+}: LoginInput): Promise<AuthResult> => {
+  const secret = getJwtSecret();
+  const user = await User.findOne({ email: email.trim().toLowerCase() }).select(
+    '+passwordHash'
+  );
+
+  if (!user || !(await bcrypt.compare(password, user.passwordHash))) {
+    throw new AuthError('Invalid email or password.', 401);
+  }
+
+  return createAuthResult(user, secret);
+};
+
+export const getCurrentUser = async (
+  userId: string
+): Promise<PublicUser | null> => {
+  const user = await User.findById(userId).select('name email');
+
+  if (!user) {
+    return null;
+  }
+
+  return {
+    id: user._id.toString(),
+    name: user.name,
+    email: user.email
+  };
+};
