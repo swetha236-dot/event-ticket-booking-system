@@ -2,8 +2,8 @@ import mongoose from 'mongoose';
 import { z } from 'zod';
 import {
   validateBody,
-  validateParams,
-  validateQuery
+  validatePaginationQuery,
+  validateParams
 } from '../middleware/validate.middleware.js';
 
 const nonEmptyText = z.string().trim().min(1);
@@ -20,18 +20,6 @@ const futureDate = z
     message: 'Event date must be in the future.'
   });
 
-const positiveIntQueryParam = (defaultValue: number, max?: number) =>
-  z.preprocess(
-    (value) => (value === undefined ? String(defaultValue) : value),
-    z
-      .string()
-      .regex(/^[1-9]\d*$/, 'Must be a positive integer.')
-      .transform(Number)
-      .refine((num) => max === undefined || num <= max, {
-        message: `Must be at most ${max}.`
-      })
-  );
-
 const createEventSchema = z
   .object({
     title: nonEmptyText,
@@ -42,11 +30,6 @@ const createEventSchema = z
     totalSeats: z.number().int().positive()
   })
   .strict();
-
-const listEventsQuerySchema = z.object({
-  page: positiveIntQueryParam(1),
-  limit: positiveIntQueryParam(10, 100)
-});
 
 const eventIdParamsSchema = z.object({
   id: z
@@ -66,6 +49,6 @@ const addSeatsSchema = z
 export const validateCreateEvent = validateBody(createEventSchema);
 export const validateUpdateEvent = validateBody(createEventSchema);
 export const validateAddSeats = validateBody(addSeatsSchema);
-export const validateListEventsQuery = validateQuery(listEventsQuerySchema);
+export const validateListEventsQuery = validatePaginationQuery;
 export const validateEventIdParam = validateParams(eventIdParamsSchema);
 

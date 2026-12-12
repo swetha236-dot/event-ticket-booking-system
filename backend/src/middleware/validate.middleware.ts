@@ -1,5 +1,5 @@
 import type { Request, RequestHandler, Response } from 'express';
-import type { z } from 'zod';
+import { z } from 'zod';
 
 const createValidator = (
   schema: z.ZodType,
@@ -59,3 +59,25 @@ export const validateParams = (schema: z.ZodType): RequestHandler =>
     (req) => req.params,
     () => {}
   );
+
+const positiveIntQueryParam = (defaultValue: number, max?: number) =>
+  z.preprocess(
+    (value) => (value === undefined ? String(defaultValue) : value),
+    z
+      .string()
+      .regex(/^[1-9]\d*$/, 'Must be a positive integer.')
+      .transform(Number)
+      .refine((num) => max === undefined || num <= max, {
+        message: `Must be at most ${max}.`
+      })
+  );
+
+const paginationQuerySchema = z.object({
+  page: positiveIntQueryParam(1),
+  limit: positiveIntQueryParam(10, 100)
+});
+
+/**
+ * Validates standard `page` and `limit` pagination query parameters.
+ */
+export const validatePaginationQuery = validateQuery(paginationQuerySchema);

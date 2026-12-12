@@ -468,4 +468,173 @@ describe('Bookings API', () => {
       );
     });
   });
+
+  describe('GET /api/bookings/me', () => {
+    it('rejects unauthenticated requests with HTTP 401', async () => {
+      const response = await request(app).get('/api/bookings/me');
+
+      expect(response.status).toBe(401);
+      expect(response.body.success).toBe(false);
+      expect(response.body.message).toBe('A bearer token is required.');
+    });
+
+    it('returns an empty list and default pagination metadata when user has no bookings', async () => {
+      const { token: userToken } = await createUserAndGetToken(
+        'my-bookings-empty@example.com',
+        'user'
+      );
+
+      const response = await request(app)
+        .get('/api/bookings/me')
+        .set('Authorization', `Bearer ${userToken}`);
+
+      expect(response.status).toBe(200);
+      expect(response.body).toEqual({
+        success: true,
+        data: {
+          bookings: [],
+          pagination: {
+            page: 1,
+            limit: 10,
+            total: 0,
+            totalPages: 0
+          }
+        }
+      });
+    });
+
+    it('returns only the authenticated user bookings with populated event details and safe deleted-event handling', async () => {
+      const { user: adminUser } = await createUserAndGetToken(
+        'my-bookings-admin@example.com',
+        'admin'
+      );
+      const { token: userOneToken } = await createUserAndGetToken(
+        'my-bookings-user1@example.com',
+        'user'
+      );
+      const { token: userTwoToken } = await createUserAndGetToken(
+        'my-bookings-user2@example.com',
+        'user'
+      );
+
+      const eventA = await createUpcomingEvent(adminUser._id, {
+        title: 'Event Alpha',
+        ticketPrice: 300
+      });
+      const eventB = await createUpcomingEvent(adminUser._id, {
+        title: 'Event Beta',
+        ticketPrice: 500
+      });
+
+      await request(app)
+        .post(`/api/events/${eventA._id.toString()}/book`)
+        .set('Authorization', `Bearer ${userOneToken}`)
+        .send({ tickets: 2 });
+
+      await request(app)
+        .post(`/api/events/${eventB._id.toString()}/book`)
+        .set('Authorization', `Bearer ${userOneToken}`)
+        .send({ tickets: 1 });
+
+      await request(app)
+        .post(`/api/events/${eventA._id.toString()}/book`)
+        .set('Authorization', `Bearer ${userTwoToken}`)
+        .send({ tickets: 1 });
+
+      // Simulate an event deleted directly from DB after booking.
+      await Event.findByIdAndDelete(eventB._id);
+
+      const response = await request(app)
+        .get('/api/bookings/me')
+        .set('Authorization', `Bearer ${userOneToken}`);
+
+      expect(response.status).toBe(200);
+      expect(response.body.success).toBe(true);
+      expect(response.body.data.bookings).toHaveLength(2);
+      expect(response.body.data.pagination).toEqual({
+        page: 1,
+        limit: 10,
+        total: 2,
+        totalPages: 1
+      });
+
+      const bookingForEventA = response.body.data.bookings.find(
+        (b: { eventId: string }) => b.eventId === eventA._id.toString()
+      );
+      expect(bookingForEventA).toMatchObject({
+        eventId: eventA._id.toString(),
+        tickets: 2,
+        ticketPrice: 300,
+        totalPrice: 600,
+        status: 'confirmed',
+        event: {
+          id: eventA._id.toString(),
+          title: 'Event Alpha',
+          date: eventA.date.toISOString(),
+          location: eventA.location,
+          status: 'upcoming'
+        }
+      });
+
+      const bookingForDeletedEvent = response.body.data.bookings.find(
+        (b: { eventId: string }) => b.eventId === eventB._id.toString()
+      );
+      expect(bookingForDeletedEvent).toMatchObject({
+        eventId: eventB._id.toString(),
+        event: null,
+        tickets: 1,
+        ticketPrice: 500,
+        totalPrice: 500,
+        status: 'confirmed'
+      });
+    });
+
+    it('supports pagination and rejects invalid page or limit query parameters with HTTP 400', async () => {
+      const { user: adminUser } = await createUserAndGetToken(
+        'my-bookings-page-admin@example.com',
+        'admin'
+      );
+      const { token: userToken } = await createUserAndGetToken(
+        'my-bookings-page-user@example.com',
+        'user'
+      );
+
+      const event = await createUpcomingEvent(adminUser._id);
+
+      await request(app)
+        .post(`/api/events/${event._id.toString()}/book`)
+        .set('Authorization', `Bearer ${userToken}`)
+        .send({ tickets: 1 });
+      await request(app)
+        .post(`/api/events/${event._id.toString()}/book`)
+        .set('Authorization', `Bearer ${userToken}`)
+        .send({ tickets: 1 });
+
+      const pageTwoResponse = await request(app)
+        .get('/api/bookings/me?page=2&limit=1')
+        .set('Authorization', `Bearer ${userToken}`);
+
+      expect(pageTwoResponse.status).toBe(200);
+      expect(pageTwoResponse.body.data.bookings).toHaveLength(1);
+      expect(pageTwoResponse.body.data.pagination).toEqual({
+        page: 2,
+        limit: 1,
+        total: 2,
+        totalPages: 2
+      });
+
+      for (const url of [
+        '/api/bookings/me?page=0',
+        '/api/bookings/me?limit=101'
+      ]) {
+        const invalidResponse = await request(app)
+          .get(url)
+          .set('Authorization', `Bearer ${userToken}`);
+
+        expect(invalidResponse.status).toBe(400);
+        expect(invalidResponse.body.success).toBe(false);
+        expect(invalidResponse.body.message).toBe('Request validation failed.');
+      }
+    });
+  });
 });

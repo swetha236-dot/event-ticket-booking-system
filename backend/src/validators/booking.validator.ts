@@ -1,5 +1,8 @@
 import { z } from 'zod';
-import { validateBody } from '../middleware/validate.middleware.js';
+import {
+  validateBody,
+  validatePaginationQuery
+} from '../middleware/validate.middleware.js';
 
 const bookTicketsSchema = z
   .object({
@@ -8,3 +11,4 @@ const bookTicketsSchema = z
   .strict();
 
 export const validateBookTickets = validateBody(bookTicketsSchema);
+export const validateListBookingsQuery = validatePaginationQuery;
