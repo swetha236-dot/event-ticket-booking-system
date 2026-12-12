@@ -339,4 +339,34 @@ describe('Bookings API', () => {
       expect(await Booking.countDocuments()).toBe(0);
     });
   });
+
+  describe('POST /api/events/:id/add-seats', () => {
+    it('rejects unauthenticated requests with HTTP 401 and non-admin users with HTTP 403', async () => {
+      const eventId = new mongoose.Types.ObjectId().toString();
+
+      const unauthResponse = await request(app)
+        .post(`/api/events/${eventId}/add-seats`)
+        .send({ seats: 50 });
+
+      expect(unauthResponse.status).toBe(401);
+      expect(unauthResponse.body.success).toBe(false);
+      expect(unauthResponse.body.message).toBe('A bearer token is required.');
+
+      const { token: userToken } = await createUserAndGetToken(
+        'add-seats-user@example.com',
+        'user'
+      );
+
+      const nonAdminResponse = await request(app)
+        .post(`/api/events/${eventId}/add-seats`)
+        .set('Authorization', `Bearer ${userToken}`)
+        .send({ seats: 50 });
+
+      expect(nonAdminResponse.status).toBe(403);
+      expect(nonAdminResponse.body.success).toBe(false);
+      expect(nonAdminResponse.body.message).toBe(
+        'Administrator access is required.'
+      );
+    });
+  });
 });

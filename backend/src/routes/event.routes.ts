@@ -49,5 +49,16 @@ eventRouter.post(
   validateBookTickets,
   bookTicketsHandler
 );
+eventRouter.post(
+  '/:id/add-seats',
+  authMiddleware,
+  requireAdmin,
+  (_req, res) => {
+    res.status(501).json({
+      success: false,
+      message: 'Not implemented.'
+    });
+  }
+);
 
 export default eventRouter;
