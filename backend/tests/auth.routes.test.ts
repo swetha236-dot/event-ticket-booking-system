@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import bcrypt from 'bcryptjs';
+import jwt from 'jsonwebtoken';
 import request from 'supertest';
 import app from '../src/app.js';
 import User from '../src/models/user.model.js';
@@ -177,6 +178,127 @@ describe('authentication routes', () => {
 
       expect(response.status).toBe(400);
       expect(response.body.success).toBe(false);
+    });
+  });
+
+  describe('POST /api/auth/login', () => {
+    it('logs in an existing user and returns a valid JWT without exposing passwordHash', async () => {
+      const registerResponse = await request(app).post('/api/auth/register').send({
+        name: 'Bob Smith',
+        email: 'bob@example.com',
+        password: 'StrongPassword123!'
+      });
+      expect(registerResponse.status).toBe(201);
+
+      const loginResponse = await request(app).post('/api/auth/login').send({
+        email: '  BOB@Example.COM  ',
+        password: 'StrongPassword123!'
+      });
+
+      expect(loginResponse.status).toBe(200);
+      expect(loginResponse.body.success).toBe(true);
+      expect(loginResponse.body.data.user).toEqual({
+        id: registerResponse.body.data.user.id,
+        name: 'Bob Smith',
+        email: 'bob@example.com',
+        role: 'user'
+      });
+      expect(loginResponse.body.data.user).not.toHaveProperty('password');
+      expect(loginResponse.body.data.user).not.toHaveProperty('passwordHash');
+
+      const token = loginResponse.body.data.token as string;
+      expect(typeof token).toBe('string');
+
+      const decoded = jwt.verify(token, process.env.JWT_SECRET!, {
+        algorithms: ['HS256']
+      }) as jwt.JwtPayload;
+
+      expect(decoded.sub).toBe(registerResponse.body.data.user.id);
+      expect(decoded.role).toBe('user');
+      expect(typeof decoded.exp).toBe('number');
+    });
+
+    it('uses configurable JWT_EXPIRES_IN when generating login tokens', async () => {
+      await request(app).post('/api/auth/register').send({
+        name: 'Bob Smith',
+        email: 'bob@example.com',
+        password: 'StrongPassword123!'
+      });
+
+      const previousExpiresIn = process.env.JWT_EXPIRES_IN;
+      process.env.JWT_EXPIRES_IN = '2h';
+
+      try {
+        const loginResponse = await request(app).post('/api/auth/login').send({
+          email: 'bob@example.com',
+          password: 'StrongPassword123!'
+        });
+
+        expect(loginResponse.status).toBe(200);
+
+        const decoded = jwt.verify(
+          loginResponse.body.data.token as string,
+          process.env.JWT_SECRET!,
+          { algorithms: ['HS256'] }
+        ) as jwt.JwtPayload;
+
+        expect(decoded.exp! - decoded.iat!).toBe(7200);
+      } finally {
+        if (previousExpiresIn === undefined) {
+          delete process.env.JWT_EXPIRES_IN;
+        } else {
+          process.env.JWT_EXPIRES_IN = previousExpiresIn;
+        }
+      }
+    });
+
+    it('rejects login with an incorrect password', async () => {
+      await request(app).post('/api/auth/register').send({
+        name: 'Bob Smith',
+        email: 'bob@example.com',
+        password: 'StrongPassword123!'
+      });
+
+      const response = await request(app).post('/api/auth/login').send({
+        email: 'bob@example.com',
+        password: 'WrongPassword123!'
+      });
+
+      expect(response.status).toBe(401);
+      expect(response.body.success).toBe(false);
+      expect(response.body.message).toBe('Invalid email or password.');
+    });
+
+    it('rejects login for a non-existent email', async () => {
+      const response = await request(app).post('/api/auth/login').send({
+        email: 'nobody@example.com',
+        password: 'StrongPassword123!'
+      });
+
+      expect(response.status).toBe(401);
+      expect(response.body.success).toBe(false);
+      expect(response.body.message).toBe('Invalid email or password.');
+    });
+
+    it('rejects login when email or password is missing', async () => {
+      const missingEmailResponse = await request(app).post('/api/auth/login').send({
+        password: 'StrongPassword123!'
+      });
+      expect(missingEmailResponse.status).toBe(400);
+      expect(missingEmailResponse.body.success).toBe(false);
+
+      const missingPasswordResponse = await request(app).post('/api/auth/login').send({
+        email: 'bob@example.com'
+      });
+      expect(missingPasswordResponse.status).toBe(400);
+      expect(missingPasswordResponse.body.success).toBe(false);
+
+      const emptyPasswordResponse = await request(app).post('/api/auth/login').send({
+        email: 'bob@example.com',
+        password: ''
+      });
+      expect(emptyPasswordResponse.status).toBe(400);
+      expect(emptyPasswordResponse.body.success).toBe(false);
     });
   });
 

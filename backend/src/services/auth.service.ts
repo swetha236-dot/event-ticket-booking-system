@@ -3,6 +3,7 @@ import jwt from 'jsonwebtoken';
 import User, { type UserRole } from '../models/user.model.js';
 
 const PASSWORD_HASH_ROUNDS = 12;
+const DEFAULT_JWT_EXPIRES_IN = '1h';
 
 export interface RegisterInput {
   name: string;
@@ -54,6 +55,15 @@ const getJwtSecret = (): string => {
   return secret;
 };
 
+const getJwtExpiresIn = (): jwt.SignOptions['expiresIn'] => {
+  const configured = process.env.JWT_EXPIRES_IN?.trim();
+  const value = configured || DEFAULT_JWT_EXPIRES_IN;
+
+  return (/^\d+$/.test(value)
+    ? Number(value)
+    : value) as jwt.SignOptions['expiresIn'];
+};
+
 const toPublicUser = (user: UserRecord): PublicUser => ({
   id: user._id.toString(),
   name: user.name,
@@ -68,7 +78,7 @@ const createAuthResult = (
   const publicUser = toPublicUser(user);
   const token = jwt.sign({ sub: publicUser.id, role: publicUser.role }, secret, {
     algorithm: 'HS256',
-    expiresIn: '1h'
+    expiresIn: getJwtExpiresIn()
   });
 
   return {

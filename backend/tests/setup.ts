@@ -27,6 +27,7 @@ const resolveMongoBinaryOptions = () => {
 
 beforeAll(async () => {
   process.env.JWT_SECRET ??= TEST_JWT_SECRET;
+  process.env.JWT_EXPIRES_IN ??= '1h';
 
   const binaryOptions = resolveMongoBinaryOptions();
   mongoServer = await MongoMemoryServer.create(
