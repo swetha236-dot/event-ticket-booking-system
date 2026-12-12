@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs';
 import request from 'supertest';
 import app from '../src/app.js';
 import User from '../src/models/user.model.js';
+import { registerUser, type RegisterInput } from '../src/services/auth.service.js';
 
 describe('authentication routes', () => {
   describe('POST /api/auth/register', () => {
@@ -70,6 +71,69 @@ describe('authentication routes', () => {
       const serialized = storedUser!.toJSON();
       expect(serialized).not.toHaveProperty('passwordHash');
       expect(serialized).not.toHaveProperty('password');
+    });
+
+    it('assigns the default "user" role on public registration', async () => {
+      const response = await request(app).post('/api/auth/register').send({
+        name: 'Alice Johnson',
+        email: 'alice@example.com',
+        password: 'StrongPassword123!'
+      });
+
+      expect(response.status).toBe(201);
+      expect(response.body.data.user.role).toBe('user');
+
+      const storedUser = await User.findOne({ email: 'alice@example.com' });
+      expect(storedUser?.role).toBe('user');
+    });
+
+    it('prevents assigning an admin role through public registration', async () => {
+      const response = await request(app).post('/api/auth/register').send({
+        name: 'Privilege Escalator',
+        email: 'escalator@example.com',
+        password: 'StrongPassword123!',
+        role: 'admin'
+      });
+
+      expect(response.status).toBe(400);
+      expect(response.body.success).toBe(false);
+
+      const storedUser = await User.findOne({ email: 'escalator@example.com' });
+      expect(storedUser).toBeNull();
+    });
+
+    it('forces the "user" role at the service layer even if an elevated role is injected', async () => {
+      const injectedInput = {
+        name: 'Service Caller',
+        email: 'service.caller@example.com',
+        password: 'StrongPassword123!',
+        role: 'admin'
+      } as RegisterInput;
+
+      const result = await registerUser(injectedInput);
+      expect(result.user.role).toBe('user');
+
+      const storedUser = await User.findOne({ email: 'service.caller@example.com' });
+      expect(storedUser?.role).toBe('user');
+    });
+
+    it('supports "user" and "admin" roles in the User model and rejects unknown roles', async () => {
+      const adminUser = await User.create({
+        name: 'Admin User',
+        email: 'admin@example.com',
+        passwordHash: 'hashed-password-placeholder',
+        role: 'admin'
+      });
+      expect(adminUser.role).toBe('admin');
+
+      await expect(
+        User.create({
+          name: 'Invalid Role User',
+          email: 'invalid.role@example.com',
+          passwordHash: 'hashed-password-placeholder',
+          role: 'superadmin'
+        })
+      ).rejects.toThrow();
     });
 
     it('rejects an invalid email address', async () => {

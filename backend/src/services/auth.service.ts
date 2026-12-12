@@ -1,6 +1,6 @@
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
-import User from '../models/user.model.js';
+import User, { type UserRole } from '../models/user.model.js';
 
 const PASSWORD_HASH_ROUNDS = 12;
 
@@ -19,6 +19,14 @@ export interface PublicUser {
   id: string;
   name: string;
   email: string;
+  role: UserRole;
+}
+
+interface UserRecord {
+  _id: { toString(): string };
+  name: string;
+  email: string;
+  role: UserRole;
 }
 
 export interface AuthResult {
@@ -46,19 +54,26 @@ const getJwtSecret = (): string => {
   return secret;
 };
 
+const toPublicUser = (user: UserRecord): PublicUser => ({
+  id: user._id.toString(),
+  name: user.name,
+  email: user.email,
+  role: user.role
+});
+
 const createAuthResult = (
-  user: { _id: { toString(): string }; name: string; email: string },
+  user: UserRecord,
   secret: string
 ): AuthResult => {
-  const id = user._id.toString();
-  const token = jwt.sign({ sub: id }, secret, {
+  const publicUser = toPublicUser(user);
+  const token = jwt.sign({ sub: publicUser.id, role: publicUser.role }, secret, {
     algorithm: 'HS256',
     expiresIn: '1h'
   });
 
   return {
     token,
-    user: { id, name: user.name, email: user.email }
+    user: publicUser
   };
 };
 
@@ -80,7 +95,8 @@ export const registerUser = async ({
     const user = await User.create({
       name: name.trim(),
       email: email.trim().toLowerCase(),
-      passwordHash
+      passwordHash,
+      role: 'user'
     });
 
     return createAuthResult(user, secret);
@@ -112,15 +128,11 @@ export const loginUser = async ({
 export const getCurrentUser = async (
   userId: string
 ): Promise<PublicUser | null> => {
-  const user = await User.findById(userId).select('name email');
+  const user = await User.findById(userId).select('name email role');
 
   if (!user) {
     return null;
   }
 
-  return {
-    id: user._id.toString(),
-    name: user.name,
-    email: user.email
-  };
+  return toPublicUser(user);
 };

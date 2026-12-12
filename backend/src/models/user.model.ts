@@ -1,5 +1,8 @@
 import { model, Schema } from 'mongoose';
 
+export const USER_ROLES = ['user', 'admin'] as const;
+export type UserRole = (typeof USER_ROLES)[number];
+
 const userSchema = new Schema(
   {
     name: {
@@ -20,6 +23,12 @@ const userSchema = new Schema(
       type: String,
       required: true,
       select: false
+    },
+    role: {
+      type: String,
+      enum: USER_ROLES,
+      default: 'user',
+      required: true
     }
   },
   {
