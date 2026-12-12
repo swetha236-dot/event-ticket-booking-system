@@ -58,5 +58,6 @@ const eventIdParamsSchema = z.object({
 });
 
 export const validateCreateEvent = validateBody(createEventSchema);
+export const validateUpdateEvent = validateBody(createEventSchema);
 export const validateListEventsQuery = validateQuery(listEventsQuerySchema);
 export const validateEventIdParam = validateParams(eventIdParamsSchema);

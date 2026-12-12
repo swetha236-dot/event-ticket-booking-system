@@ -128,3 +128,31 @@ export const getEventById = async (
   const event = await Event.findById(eventId);
   return event ? toPublicEvent(event) : null;
 };
+
+/**
+ * Updates an existing event while preserving booked seat inventory.
+ */
+export const updateEventById = async (
+  eventId: string,
+  input: CreateEventInput
+): Promise<PublicEvent | null> => {
+  const existingEvent = await Event.findById(eventId);
+
+  if (!existingEvent) {
+    return null;
+  }
+
+  const bookedSeats = existingEvent.totalSeats - existingEvent.availableSeats;
+
+  existingEvent.title = input.title;
+  existingEvent.description = input.description;
+  existingEvent.date = new Date(input.date);
+  existingEvent.location = input.location;
+  existingEvent.ticketPrice = input.ticketPrice;
+  existingEvent.totalSeats = input.totalSeats;
+  existingEvent.availableSeats = input.totalSeats - bookedSeats;
+
+  await existingEvent.save();
+
+  return toPublicEvent(existingEvent);
+};

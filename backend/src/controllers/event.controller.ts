@@ -4,6 +4,7 @@ import {
   createEvent,
   getEventById,
   listUpcomingEvents,
+  updateEventById,
   type CreateEventInput
 } from '../services/event.service.js';
 
@@ -58,6 +59,28 @@ export const getEventByIdHandler: RequestHandler<{ id: string }> = async (
 ) => {
   try {
     const event = await getEventById(req.params.id);
+
+    if (!event) {
+      res.status(404).json({ success: false, message: 'Event not found.' });
+      return;
+    }
+
+    res.status(200).json({ success: true, data: { event } });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Handles PUT /api/events/:id to update an existing event for an admin.
+ */
+export const updateEventHandler: RequestHandler<
+  { id: string },
+  unknown,
+  CreateEventInput
+> = async (req, res, next) => {
+  try {
+    const event = await updateEventById(req.params.id, req.body);
 
     if (!event) {
       res.status(404).json({ success: false, message: 'Event not found.' });

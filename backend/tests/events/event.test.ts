@@ -555,5 +555,57 @@ describe('Events API', () => {
       expect(response.body.success).toBe(false);
       expect(response.body.message).toBe('Administrator access is required.');
     });
+
+    it('updates an existing event in MongoDB when requested by an authenticated admin', async () => {
+      const { adminUser, adminToken } = await createAdminAndGetToken(
+        'admin-update@example.com'
+      );
+
+      const existingEvent = await Event.create({
+        ...validEventPayload,
+        date: new Date(validEventPayload.date),
+        totalSeats: 100,
+        availableSeats: 90,
+        status: 'upcoming',
+        createdBy: adminUser._id
+      });
+
+      const updatedPayload = {
+        title: 'Tech Conference 2027 Updated',
+        description: 'Updated annual developer conference',
+        date: new Date(Date.now() + 2 * 86_400_000).toISOString(),
+        location: 'Hyderabad',
+        ticketPrice: 599,
+        totalSeats: 120
+      };
+
+      const response = await request(app)
+        .put(`/api/events/${existingEvent._id.toString()}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send(updatedPayload);
+
+      expect(response.status).toBe(200);
+      expect(response.body.success).toBe(true);
+      expect(response.body.data.event).toMatchObject({
+        id: existingEvent._id.toString(),
+        title: updatedPayload.title,
+        description: updatedPayload.description,
+        date: updatedPayload.date,
+        location: updatedPayload.location,
+        ticketPrice: updatedPayload.ticketPrice,
+        totalSeats: updatedPayload.totalSeats,
+        availableSeats: 110,
+        status: 'upcoming',
+        createdBy: adminUser._id.toString()
+      });
+
+      const storedEvent = await Event.findById(existingEvent._id);
+      expect(storedEvent).not.toBeNull();
+      expect(storedEvent!.title).toBe(updatedPayload.title);
+      expect(storedEvent!.availableSeats).toBe(110);
+      expect(storedEvent!.updatedAt.getTime()).toBeGreaterThanOrEqual(
+        existingEvent.updatedAt.getTime()
+      );
+    });
   });
 });

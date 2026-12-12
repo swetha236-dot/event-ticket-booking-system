@@ -2,13 +2,15 @@ import { Router } from 'express';
 import {
   createEventHandler,
   getEventByIdHandler,
-  listEventsHandler
+  listEventsHandler,
+  updateEventHandler
 } from '../controllers/event.controller.js';
 import authMiddleware, { requireAdmin } from '../middleware/auth.middleware.js';
 import {
   validateCreateEvent,
   validateEventIdParam,
-  validateListEventsQuery
+  validateListEventsQuery,
+  validateUpdateEvent
 } from '../validators/event.validator.js';
 
 const eventRouter = Router();
@@ -22,11 +24,13 @@ eventRouter.post(
   validateCreateEvent,
   createEventHandler
 );
-eventRouter.put('/:id', authMiddleware, requireAdmin, (_req, res) => {
-  res.status(501).json({
-    success: false,
-    message: 'Not implemented.'
-  });
-});
+eventRouter.put(
+  '/:id',
+  authMiddleware,
+  requireAdmin,
+  validateEventIdParam,
+  validateUpdateEvent,
+  updateEventHandler
+);
 
 export default eventRouter;
