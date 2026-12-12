@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import bcrypt from 'bcryptjs';
 import request from 'supertest';
 import app from '../src/app.js';
+import User from '../src/models/user.model.js';
 
 describe('authentication routes', () => {
   describe('POST /api/auth/register', () => {
@@ -22,6 +24,52 @@ describe('authentication routes', () => {
       expect(typeof response.body.data.user.id).toBe('string');
       expect(response.body.data.user).not.toHaveProperty('password');
       expect(response.body.data.user).not.toHaveProperty('passwordHash');
+    });
+
+    it('rejects duplicate email registration regardless of case or surrounding whitespace', async () => {
+      const firstResponse = await request(app).post('/api/auth/register').send({
+        name: 'Alice Johnson',
+        email: 'alice@example.com',
+        password: 'StrongPassword123!'
+      });
+      expect(firstResponse.status).toBe(201);
+
+      const duplicateResponse = await request(app).post('/api/auth/register').send({
+        name: 'Alice Clone',
+        email: '  ALICE@Example.COM  ',
+        password: 'AnotherPassword123!'
+      });
+
+      expect(duplicateResponse.status).toBe(409);
+      expect(duplicateResponse.body.success).toBe(false);
+      expect(duplicateResponse.body.message).toBe(
+        'An account with this email already exists.'
+      );
+    });
+
+    it('stores a bcrypt password hash in MongoDB and strips passwordHash from JSON output', async () => {
+      const plainPassword = 'StrongPassword123!';
+
+      const response = await request(app).post('/api/auth/register').send({
+        name: 'Alice Johnson',
+        email: 'alice@example.com',
+        password: plainPassword
+      });
+      expect(response.status).toBe(201);
+
+      const storedUser = await User.findOne({ email: 'alice@example.com' }).select(
+        '+passwordHash'
+      );
+
+      expect(storedUser).not.toBeNull();
+      expect(storedUser!.passwordHash).toBeDefined();
+      expect(storedUser!.passwordHash).not.toBe(plainPassword);
+      expect(storedUser!.passwordHash).toMatch(/^\$2[aby]\$/);
+      expect(await bcrypt.compare(plainPassword, storedUser!.passwordHash)).toBe(true);
+
+      const serialized = storedUser!.toJSON();
+      expect(serialized).not.toHaveProperty('passwordHash');
+      expect(serialized).not.toHaveProperty('password');
     });
 
     it('rejects an invalid email address', async () => {

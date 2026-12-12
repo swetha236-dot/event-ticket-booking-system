@@ -22,7 +22,15 @@ const userSchema = new Schema(
       select: false
     }
   },
-  { timestamps: true }
+  {
+    timestamps: true,
+    toJSON: {
+      transform: (_doc, ret: Record<string, unknown>) => {
+        delete ret.passwordHash;
+        return ret;
+      }
+    }
+  }
 );
 
 const User = model('User', userSchema);
