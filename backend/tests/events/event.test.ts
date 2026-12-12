@@ -761,5 +761,50 @@ describe('Events API', () => {
       expect(listResponse.status).toBe(200);
       expect(listResponse.body.data.events).toEqual([]);
     });
+
+    it('returns HTTP 400 for invalid event ID and HTTP 404 for nonexistent event', async () => {
+      const { adminToken } = await createAdminAndGetToken(
+        'admin-delete-errors@example.com'
+      );
+
+      const invalidIdResponse = await request(app)
+        .delete('/api/events/not-a-valid-id')
+        .set('Authorization', `Bearer ${adminToken}`);
+
+      expect(invalidIdResponse.status).toBe(400);
+      expect(invalidIdResponse.body.success).toBe(false);
+      expect(invalidIdResponse.body.message).toBe('Request validation failed.');
+
+      const nonexistentId = new mongoose.Types.ObjectId().toString();
+      const notFoundResponse = await request(app)
+        .delete(`/api/events/${nonexistentId}`)
+        .set('Authorization', `Bearer ${adminToken}`);
+
+      expect(notFoundResponse.status).toBe(404);
+      expect(notFoundResponse.body.success).toBe(false);
+      expect(notFoundResponse.body.message).toBe('Event not found.');
+    });
+
+    it('rejects cancelling an already-cancelled event with HTTP 409', async () => {
+      const { adminUser, adminToken } = await createAdminAndGetToken(
+        'admin-double-cancel@example.com'
+      );
+
+      const cancelledEvent = await Event.create({
+        ...validEventPayload,
+        date: new Date(validEventPayload.date),
+        availableSeats: validEventPayload.totalSeats,
+        status: 'cancelled',
+        createdBy: adminUser._id
+      });
+
+      const response = await request(app)
+        .delete(`/api/events/${cancelledEvent._id.toString()}`)
+        .set('Authorization', `Bearer ${adminToken}`);
+
+      expect(response.status).toBe(409);
+      expect(response.body.success).toBe(false);
+      expect(response.body.message).toBe('Event is already cancelled.');
+    });
   });
 });

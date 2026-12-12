@@ -187,6 +187,10 @@ export const cancelEventById = async (
     return null;
   }
 
+  if (existingEvent.status === 'cancelled') {
+    throw new EventError('Event is already cancelled.', 409);
+  }
+
   existingEvent.status = 'cancelled';
   await existingEvent.save();
 
