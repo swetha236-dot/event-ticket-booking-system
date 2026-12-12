@@ -649,5 +649,49 @@ describe('Bookings API', () => {
       expect(response.body.success).toBe(false);
       expect(response.body.message).toBe('A bearer token is required.');
     });
+
+    it('allows the booking owner to cancel a confirmed booking for a future event and restores seats', async () => {
+      const { user: adminUser } = await createUserAndGetToken(
+        'cancel-book-admin@example.com',
+        'admin'
+      );
+      const { token: userToken } = await createUserAndGetToken(
+        'cancel-book-user@example.com',
+        'user'
+      );
+
+      const event = await createUpcomingEvent(adminUser._id, {
+        totalSeats: 100,
+        availableSeats: 100
+      });
+
+      const bookResponse = await request(app)
+        .post(`/api/events/${event._id.toString()}/book`)
+        .set('Authorization', `Bearer ${userToken}`)
+        .send({ tickets: 3 });
+
+      const bookingId = bookResponse.body.data.booking.id as string;
+
+      const cancelResponse = await request(app)
+        .post(`/api/bookings/${bookingId}/cancel`)
+        .set('Authorization', `Bearer ${userToken}`);
+
+      expect(cancelResponse.status).toBe(200);
+      expect(cancelResponse.body.success).toBe(true);
+      expect(cancelResponse.body.data.availableSeats).toBe(100);
+      expect(cancelResponse.body.data.booking).toMatchObject({
+        id: bookingId,
+        status: 'cancelled',
+        tickets: 3
+      });
+
+      const updatedEvent = await Event.findById(event._id);
+      expect(updatedEvent?.availableSeats).toBe(100);
+      expect(updatedEvent?.totalSeats).toBe(100);
+      expect(updatedEvent?.status).toBe('upcoming');
+
+      const updatedBooking = await Booking.findById(bookingId);
+      expect(updatedBooking?.status).toBe('cancelled');
+    });
   });
 });
