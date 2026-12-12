@@ -2,6 +2,7 @@ import type { RequestHandler } from 'express';
 import mongoose from 'mongoose';
 import {
   createEvent,
+  listUpcomingEvents,
   type CreateEventInput
 } from '../services/event.service.js';
 
@@ -26,6 +27,18 @@ export const createEventHandler: RequestHandler<
   try {
     const event = await createEvent(req.body, createdBy);
     res.status(201).json({ success: true, data: { event } });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Handles GET /api/events to list public upcoming events.
+ */
+export const listEventsHandler: RequestHandler = async (_req, res, next) => {
+  try {
+    const result = await listUpcomingEvents();
+    res.status(200).json({ success: true, data: result });
   } catch (error) {
     next(error);
   }

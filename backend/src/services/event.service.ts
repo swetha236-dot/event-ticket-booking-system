@@ -24,6 +24,18 @@ export interface PublicEvent {
   updatedAt: string;
 }
 
+export interface PaginationMeta {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+}
+
+export interface UpcomingEventsResult {
+  events: PublicEvent[];
+  pagination: PaginationMeta;
+}
+
 interface EventRecord {
   _id: { toString(): string };
   title: string;
@@ -74,4 +86,35 @@ export const createEvent = async (
   });
 
   return toPublicEvent(event);
+};
+
+/**
+ * Lists upcoming, non-cancelled events sorted by ascending date with pagination.
+ */
+export const listUpcomingEvents = async (
+  page = 1,
+  limit = 10
+): Promise<UpcomingEventsResult> => {
+  const filter = {
+    status: 'upcoming' as const,
+    date: { $gt: new Date() }
+  };
+
+  const [total, events] = await Promise.all([
+    Event.countDocuments(filter),
+    Event.find(filter)
+      .sort({ date: 1 })
+      .skip((page - 1) * limit)
+      .limit(limit)
+  ]);
+
+  return {
+    events: events.map(toPublicEvent),
+    pagination: {
+      page,
+      limit,
+      total,
+      totalPages: total === 0 ? 0 : Math.ceil(total / limit)
+    }
+  };
 };

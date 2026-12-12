@@ -299,4 +299,24 @@ describe('Events API', () => {
       expect(await Event.countDocuments()).toBe(0);
     });
   });
+
+  describe('GET /api/events', () => {
+    it('returns an empty list and default pagination metadata when no upcoming events exist', async () => {
+      const response = await request(app).get('/api/events');
+
+      expect(response.status).toBe(200);
+      expect(response.body).toEqual({
+        success: true,
+        data: {
+          events: [],
+          pagination: {
+            page: 1,
+            limit: 10,
+            total: 0,
+            totalPages: 0
+          }
+        }
+      });
+    });
+  });
 });
