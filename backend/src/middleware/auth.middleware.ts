@@ -1,8 +1,11 @@
+
 import type { RequestHandler } from 'express';
-import jwt, { JsonWebTokenError } from 'jsonwebtoken';
+import jwt from 'jsonwebtoken';
 import { getJwtSecret } from '../services/auth.service.js';
 
-const extractBearerToken = (authorizationHeader: string | undefined): string => {
+const extractBearerToken = (
+  authorizationHeader: string | undefined
+): string => {
   const match = authorizationHeader?.match(/^Bearer\s+(.+)$/i);
   return match?.[1]?.trim() ?? '';
 };
@@ -10,14 +13,16 @@ const extractBearerToken = (authorizationHeader: string | undefined): string => 
 const authMiddleware: RequestHandler = (req, res, next) => {
   const token = extractBearerToken(req.header('authorization'));
 
+  // Check whether the Bearer token exists.
   if (!token) {
     res.status(401).json({
       success: false,
-      message: 'A bearer token is required.'
+      message: 'A bearer token is required.',
     });
     return;
   }
 
+  // Retrieve the JWT secret securely.
   let secret: string;
 
   try {
@@ -27,9 +32,13 @@ const authMiddleware: RequestHandler = (req, res, next) => {
     return;
   }
 
+  // Verify the JWT token.
   try {
-    const payload = jwt.verify(token, secret, { algorithms: ['HS256'] });
+    const payload = jwt.verify(token, secret, {
+      algorithms: ['HS256'],
+    });
 
+    // Validate the token payload.
     if (
       typeof payload === 'string' ||
       typeof payload.sub !== 'string' ||
@@ -37,21 +46,32 @@ const authMiddleware: RequestHandler = (req, res, next) => {
     ) {
       res.status(401).json({
         success: false,
-        message: 'The bearer token is invalid.'
+        message: 'The bearer token is invalid.',
       });
       return;
     }
 
+    // Store authenticated user information.
     res.locals.userId = payload.sub.trim();
-    if (typeof payload.role === 'string') {
+
+    if (payload.role === 'user' || payload.role === 'admin') {
       res.locals.userRole = payload.role;
     }
+
     next();
   } catch (error) {
-    if (error instanceof JsonWebTokenError) {
+    // Handle invalid, expired and not-yet-valid JWT tokens.
+    if (
+      error instanceof Error &&
+      [
+        'JsonWebTokenError',
+        'TokenExpiredError',
+        'NotBeforeError',
+      ].includes(error.name)
+    ) {
       res.status(401).json({
         success: false,
-        message: 'The bearer token is invalid or expired.'
+        message: 'The bearer token is invalid or expired.',
       });
       return;
     }
