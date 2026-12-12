@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
+import mongoose from 'mongoose';
 import request from 'supertest';
 import app from '../../src/app.js';
 import User from '../../src/models/user.model.js';
@@ -509,6 +510,15 @@ describe('Events API', () => {
       expect(response.status).toBe(400);
       expect(response.body.success).toBe(false);
       expect(response.body.message).toBe('Request validation failed.');
+    });
+
+    it('returns HTTP 404 when the event does not exist', async () => {
+      const nonexistentId = new mongoose.Types.ObjectId().toString();
+      const response = await request(app).get(`/api/events/${nonexistentId}`);
+
+      expect(response.status).toBe(404);
+      expect(response.body.success).toBe(false);
+      expect(response.body.message).toBe('Event not found.');
     });
   });
 });
