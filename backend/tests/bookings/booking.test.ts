@@ -149,5 +149,54 @@ describe('Bookings API', () => {
       expect(storedBooking!.totalPrice).toBe(998);
       expect(storedBooking!.status).toBe('confirmed');
     });
+
+    it('rejects invalid event ID, invalid ticket quantities, and protected fields with HTTP 400', async () => {
+      const { user: adminUser } = await createUserAndGetToken(
+        'book-val-admin@example.com',
+        'admin'
+      );
+      const { token: userToken } = await createUserAndGetToken(
+        'book-val-user@example.com',
+        'user'
+      );
+
+      const event = await createUpcomingEvent(adminUser._id);
+
+      const invalidIdResponse = await request(app)
+        .post('/api/events/not-a-valid-id/book')
+        .set('Authorization', `Bearer ${userToken}`)
+        .send({ tickets: 1 });
+
+      expect(invalidIdResponse.status).toBe(400);
+      expect(invalidIdResponse.body.success).toBe(false);
+      expect(invalidIdResponse.body.message).toBe('Request validation failed.');
+
+      const invalidPayloads = [
+        {},
+        { tickets: 0 },
+        { tickets: -2 },
+        { tickets: 1.5 },
+        { tickets: 'two' },
+        { tickets: 1, user: adminUser._id.toString() },
+        { tickets: 1, ticketPrice: 0 },
+        { tickets: 1, totalPrice: 0 },
+        { tickets: 1, status: 'cancelled' }
+      ];
+
+      for (const payload of invalidPayloads) {
+        const response = await request(app)
+          .post(`/api/events/${event._id.toString()}/book`)
+          .set('Authorization', `Bearer ${userToken}`)
+          .send(payload);
+
+        expect(response.status).toBe(400);
+        expect(response.body.success).toBe(false);
+        expect(response.body.message).toBe('Request validation failed.');
+      }
+
+      const unchangedEvent = await Event.findById(event._id);
+      expect(unchangedEvent?.availableSeats).toBe(100);
+      expect(await Booking.countDocuments()).toBe(0);
+    });
   });
 });

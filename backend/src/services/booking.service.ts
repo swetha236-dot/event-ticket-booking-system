@@ -59,7 +59,7 @@ export const bookEventTickets = async (
       availableSeats: { $gte: tickets }
     },
     { $inc: { availableSeats: -tickets } },
-    { new: true }
+    { returnDocument: 'after' }
   );
 
   if (!updatedEvent) {

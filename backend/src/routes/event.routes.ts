@@ -45,6 +45,7 @@ eventRouter.delete(
 eventRouter.post(
   '/:id/book',
   authMiddleware,
+  validateEventIdParam,
   validateBookTickets,
   bookTicketsHandler
 );
