@@ -399,5 +399,73 @@ describe('Bookings API', () => {
         updatedEvent!.totalSeats - updatedEvent!.availableSeats
       ).toBe(20);
     });
+
+    it('rejects invalid event ID and invalid seat quantities with HTTP 400', async () => {
+      const { user: adminUser, token: adminToken } =
+        await createUserAndGetToken('add-seats-val-admin@example.com', 'admin');
+      const event = await createUpcomingEvent(adminUser._id);
+
+      const invalidIdResponse = await request(app)
+        .post('/api/events/not-a-valid-id/add-seats')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ seats: 10 });
+
+      expect(invalidIdResponse.status).toBe(400);
+      expect(invalidIdResponse.body.success).toBe(false);
+      expect(invalidIdResponse.body.message).toBe('Request validation failed.');
+
+      const invalidPayloads = [
+        {},
+        { seats: 0 },
+        { seats: -5 },
+        { seats: 2.5 },
+        { seats: 'ten' },
+        { seats: 10, extra: true }
+      ];
+
+      for (const payload of invalidPayloads) {
+        const response = await request(app)
+          .post(`/api/events/${event._id.toString()}/add-seats`)
+          .set('Authorization', `Bearer ${adminToken}`)
+          .send(payload);
+
+        expect(response.status).toBe(400);
+        expect(response.body.success).toBe(false);
+        expect(response.body.message).toBe('Request validation failed.');
+      }
+    });
+
+    it('returns HTTP 404 for nonexistent event and HTTP 409 for cancelled event', async () => {
+      const { user: adminUser, token: adminToken } =
+        await createUserAndGetToken(
+          'add-seats-policy-admin@example.com',
+          'admin'
+        );
+
+      const nonexistentId = new mongoose.Types.ObjectId().toString();
+      const notFoundResponse = await request(app)
+        .post(`/api/events/${nonexistentId}/add-seats`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ seats: 10 });
+
+      expect(notFoundResponse.status).toBe(404);
+      expect(notFoundResponse.body.success).toBe(false);
+      expect(notFoundResponse.body.message).toBe('Event not found.');
+
+      const cancelledEvent = await createUpcomingEvent(adminUser._id, {
+        status: 'cancelled'
+      });
+
+      const cancelledResponse = await request(app)
+        .post(`/api/events/${cancelledEvent._id.toString()}/add-seats`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ seats: 10 });
+
+      expect(cancelledResponse.status).toBe(409);
+      expect(cancelledResponse.body.success).toBe(false);
+      expect(cancelledResponse.body.message).toBe(
+        'Cannot add seats to a cancelled event.'
+      );
+    });
   });
 });

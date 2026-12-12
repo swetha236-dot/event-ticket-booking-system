@@ -210,5 +210,15 @@ export const addSeatsToEvent = async (
     { returnDocument: 'after' }
   );
 
-  return updatedEvent ? toPublicEvent(updatedEvent) : null;
+  if (!updatedEvent) {
+    const existing = await Event.findById(eventId).select('status');
+
+    if (!existing) {
+      return null;
+    }
+
+    throw new EventError('Cannot add seats to a cancelled event.', 409);
+  }
+
+  return toPublicEvent(updatedEvent);
 };

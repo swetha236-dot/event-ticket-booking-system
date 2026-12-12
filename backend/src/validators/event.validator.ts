@@ -57,9 +57,11 @@ const eventIdParamsSchema = z.object({
     )
 });
 
-const addSeatsSchema = z.object({
-  seats: z.number()
-});
+const addSeatsSchema = z
+  .object({
+    seats: z.number().int().positive()
+  })
+  .strict();
 
 export const validateCreateEvent = validateBody(createEventSchema);
 export const validateUpdateEvent = validateBody(createEventSchema);

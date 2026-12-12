@@ -55,6 +55,7 @@ eventRouter.post(
   '/:id/add-seats',
   authMiddleware,
   requireAdmin,
+  validateEventIdParam,
   validateAddSeats,
   addSeatsHandler
 );
