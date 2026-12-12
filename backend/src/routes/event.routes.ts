@@ -7,13 +7,14 @@ import {
 import authMiddleware, { requireAdmin } from '../middleware/auth.middleware.js';
 import {
   validateCreateEvent,
+  validateEventIdParam,
   validateListEventsQuery
 } from '../validators/event.validator.js';
 
 const eventRouter = Router();
 
 eventRouter.get('/', validateListEventsQuery, listEventsHandler);
-eventRouter.get('/:id', getEventByIdHandler);
+eventRouter.get('/:id', validateEventIdParam, getEventByIdHandler);
 eventRouter.post(
   '/',
   authMiddleware,

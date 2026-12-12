@@ -502,5 +502,13 @@ describe('Events API', () => {
         updatedAt: createdEvent.updatedAt.toISOString()
       });
     });
+
+    it('returns HTTP 400 when the event ID is not a valid ObjectId', async () => {
+      const response = await request(app).get('/api/events/not-a-valid-id');
+
+      expect(response.status).toBe(400);
+      expect(response.body.success).toBe(false);
+      expect(response.body.message).toBe('Request validation failed.');
+    });
   });
 });

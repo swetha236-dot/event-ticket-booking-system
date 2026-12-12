@@ -49,3 +49,13 @@ export const validateQuery = (schema: z.ZodType): RequestHandler =>
       res.locals.validatedQuery = data;
     }
   );
+
+/**
+ * Validates `req.params` against a Zod schema.
+ */
+export const validateParams = (schema: z.ZodType): RequestHandler =>
+  createValidator(
+    schema,
+    (req) => req.params,
+    () => {}
+  );

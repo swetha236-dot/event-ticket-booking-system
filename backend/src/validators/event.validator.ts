@@ -1,5 +1,10 @@
+import mongoose from 'mongoose';
 import { z } from 'zod';
-import { validateBody, validateQuery } from '../middleware/validate.middleware.js';
+import {
+  validateBody,
+  validateParams,
+  validateQuery
+} from '../middleware/validate.middleware.js';
 
 const nonEmptyText = z.string().trim().min(1);
 
@@ -43,5 +48,15 @@ const listEventsQuerySchema = z.object({
   limit: positiveIntQueryParam(10, 100)
 });
 
+const eventIdParamsSchema = z.object({
+  id: z
+    .string()
+    .refine(
+      (value) => /^[a-fA-F0-9]{24}$/.test(value) && mongoose.isValidObjectId(value),
+      { message: 'Invalid event ID.' }
+    )
+});
+
 export const validateCreateEvent = validateBody(createEventSchema);
 export const validateListEventsQuery = validateQuery(listEventsQuerySchema);
+export const validateEventIdParam = validateParams(eventIdParamsSchema);
