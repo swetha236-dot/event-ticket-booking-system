@@ -201,3 +201,11 @@ Returns `{ "success": true, "data": { "event": { ..., "status": "cancelled" } } 
 - `404 Not Found`: Event does not exist (`"Event not found."`).
 - `409 Conflict`: Event is already cancelled (`"Event is already cancelled."`).
 - `500 Internal Server Error`: Unexpected server error (`"Internal server error."`).
+
+---
+
+### Related Booking & Seat-Capacity Endpoints
+- `POST /api/events/:id/book` (Authenticated User)
+- `POST /api/events/:id/add-seats` (Admin)
+
+See [bookings-api.md](./bookings-api.md) for full request/response schemas and concurrency guarantees.
