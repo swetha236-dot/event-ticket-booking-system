@@ -1,4 +1,5 @@
 import type { RequestHandler } from 'express';
+import mongoose from 'mongoose';
 import {
   createEvent,
   type CreateEventInput
@@ -14,7 +15,7 @@ export const createEventHandler: RequestHandler<
 > = async (req, res, next) => {
   const createdBy: unknown = res.locals.userId;
 
-  if (typeof createdBy !== 'string') {
+  if (typeof createdBy !== 'string' || !mongoose.isValidObjectId(createdBy)) {
     res.status(401).json({
       success: false,
       message: 'The bearer token is invalid.'

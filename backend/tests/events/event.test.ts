@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import bcrypt from 'bcryptjs';
+import jwt from 'jsonwebtoken';
 import request from 'supertest';
 import app from '../../src/app.js';
 import User from '../../src/models/user.model.js';
@@ -277,6 +278,24 @@ describe('Events API', () => {
         expect(response.body.message).toBe('Request validation failed.');
       }
 
+      expect(await Event.countDocuments()).toBe(0);
+    });
+
+    it('rejects event creation with HTTP 401 when the token subject is not a valid ObjectId', async () => {
+      const token = jwt.sign(
+        { sub: 'not-a-valid-object-id', role: 'admin' },
+        process.env.JWT_SECRET!,
+        { algorithm: 'HS256', expiresIn: '1h' }
+      );
+
+      const response = await request(app)
+        .post('/api/events')
+        .set('Authorization', `Bearer ${token}`)
+        .send(validEventPayload);
+
+      expect(response.status).toBe(401);
+      expect(response.body.success).toBe(false);
+      expect(response.body.message).toBe('The bearer token is invalid.');
       expect(await Event.countDocuments()).toBe(0);
     });
   });
