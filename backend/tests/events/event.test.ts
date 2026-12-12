@@ -521,4 +521,17 @@ describe('Events API', () => {
       expect(response.body.message).toBe('Event not found.');
     });
   });
+
+  describe('PUT /api/events/:id', () => {
+    it('rejects unauthenticated requests with HTTP 401', async () => {
+      const eventId = new mongoose.Types.ObjectId().toString();
+      const response = await request(app)
+        .put(`/api/events/${eventId}`)
+        .send(validEventPayload);
+
+      expect(response.status).toBe(401);
+      expect(response.body.success).toBe(false);
+      expect(response.body.message).toBe('A bearer token is required.');
+    });
+  });
 });
