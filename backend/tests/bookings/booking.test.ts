@@ -198,5 +198,74 @@ describe('Bookings API', () => {
       expect(unchangedEvent?.availableSeats).toBe(100);
       expect(await Booking.countDocuments()).toBe(0);
     });
+
+    it('returns HTTP 404 when booking a nonexistent event', async () => {
+      const { token: userToken } = await createUserAndGetToken(
+        'book-404-user@example.com',
+        'user'
+      );
+      const nonexistentId = new mongoose.Types.ObjectId().toString();
+
+      const response = await request(app)
+        .post(`/api/events/${nonexistentId}/book`)
+        .set('Authorization', `Bearer ${userToken}`)
+        .send({ tickets: 1 });
+
+      expect(response.status).toBe(404);
+      expect(response.body.success).toBe(false);
+      expect(response.body.message).toBe('Event not found.');
+    });
+
+    it('rejects cancelled events, past events, and insufficient seats with HTTP 409', async () => {
+      const { user: adminUser } = await createUserAndGetToken(
+        'book-409-admin@example.com',
+        'admin'
+      );
+      const { token: userToken } = await createUserAndGetToken(
+        'book-409-user@example.com',
+        'user'
+      );
+
+      const cancelledEvent = await createUpcomingEvent(adminUser._id, {
+        status: 'cancelled'
+      });
+      const pastEvent = await createUpcomingEvent(adminUser._id, {
+        date: new Date(Date.now() - 86_400_000)
+      });
+      const lowSeatEvent = await createUpcomingEvent(adminUser._id, {
+        totalSeats: 10,
+        availableSeats: 2
+      });
+
+      const cancelledResponse = await request(app)
+        .post(`/api/events/${cancelledEvent._id.toString()}/book`)
+        .set('Authorization', `Bearer ${userToken}`)
+        .send({ tickets: 1 });
+
+      expect(cancelledResponse.status).toBe(409);
+      expect(cancelledResponse.body.message).toBe(
+        'Cancelled events cannot be booked.'
+      );
+
+      const pastResponse = await request(app)
+        .post(`/api/events/${pastEvent._id.toString()}/book`)
+        .set('Authorization', `Bearer ${userToken}`)
+        .send({ tickets: 1 });
+
+      expect(pastResponse.status).toBe(409);
+      expect(pastResponse.body.message).toBe('Past events cannot be booked.');
+
+      const overbookResponse = await request(app)
+        .post(`/api/events/${lowSeatEvent._id.toString()}/book`)
+        .set('Authorization', `Bearer ${userToken}`)
+        .send({ tickets: 3 });
+
+      expect(overbookResponse.status).toBe(409);
+      expect(overbookResponse.body.message).toBe('Not enough seats available.');
+
+      const unchangedLowSeatEvent = await Event.findById(lowSeatEvent._id);
+      expect(unchangedLowSeatEvent?.availableSeats).toBe(2);
+      expect(await Booking.countDocuments()).toBe(0);
+    });
   });
 });

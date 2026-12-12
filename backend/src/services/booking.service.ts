@@ -43,6 +43,27 @@ const toPublicBooking = (booking: BookingRecord): PublicBooking => ({
   updatedAt: booking.updatedAt.toISOString()
 });
 
+const resolveBookingFailure = async (
+  eventId: string,
+  now: Date
+): Promise<never> => {
+  const event = await Event.findById(eventId).select('status date');
+
+  if (!event) {
+    throw new EventError('Event not found.', 404);
+  }
+
+  if (event.status === 'cancelled') {
+    throw new EventError('Cancelled events cannot be booked.', 409);
+  }
+
+  if (event.date.getTime() <= now.getTime()) {
+    throw new EventError('Past events cannot be booked.', 409);
+  }
+
+  throw new EventError('Not enough seats available.', 409);
+};
+
 /**
  * Atomically reserves seats on an upcoming event and creates a confirmed booking.
  */
@@ -51,11 +72,12 @@ export const bookEventTickets = async (
   userId: string,
   tickets: number
 ): Promise<BookTicketsResult> => {
+  const now = new Date();
   const updatedEvent = await Event.findOneAndUpdate(
     {
       _id: eventId,
       status: 'upcoming',
-      date: { $gt: new Date() },
+      date: { $gt: now },
       availableSeats: { $gte: tickets }
     },
     { $inc: { availableSeats: -tickets } },
@@ -63,20 +85,20 @@ export const bookEventTickets = async (
   );
 
   if (!updatedEvent) {
-    throw new EventError('Unable to book tickets for this event.', 409);
+    await resolveBookingFailure(eventId, now);
   }
 
   const booking = await Booking.create({
     user: userId,
-    event: updatedEvent._id,
+    event: updatedEvent!._id,
     tickets,
-    ticketPrice: updatedEvent.ticketPrice,
-    totalPrice: tickets * updatedEvent.ticketPrice,
+    ticketPrice: updatedEvent!.ticketPrice,
+    totalPrice: tickets * updatedEvent!.ticketPrice,
     status: 'confirmed'
   });
 
   return {
     booking: toPublicBooking(booking),
-    availableSeats: updatedEvent.availableSeats
+    availableSeats: updatedEvent!.availableSeats
   };
 };
