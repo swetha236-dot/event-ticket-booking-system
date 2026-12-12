@@ -466,4 +466,41 @@ describe('Events API', () => {
       }
     });
   });
+
+  describe('GET /api/events/:id', () => {
+    it('returns HTTP 200 and the event details for a valid existing event ID', async () => {
+      const { adminUser } = await createAdminAndGetToken(
+        'admin-details@example.com'
+      );
+
+      const createdEvent = await Event.create({
+        ...validEventPayload,
+        date: new Date(validEventPayload.date),
+        availableSeats: validEventPayload.totalSeats,
+        status: 'upcoming',
+        createdBy: adminUser._id
+      });
+
+      const response = await request(app).get(
+        `/api/events/${createdEvent._id.toString()}`
+      );
+
+      expect(response.status).toBe(200);
+      expect(response.body.success).toBe(true);
+      expect(response.body.data.event).toEqual({
+        id: createdEvent._id.toString(),
+        title: createdEvent.title,
+        description: createdEvent.description,
+        date: createdEvent.date.toISOString(),
+        location: createdEvent.location,
+        ticketPrice: createdEvent.ticketPrice,
+        totalSeats: createdEvent.totalSeats,
+        availableSeats: createdEvent.availableSeats,
+        status: createdEvent.status,
+        createdBy: adminUser._id.toString(),
+        createdAt: createdEvent.createdAt.toISOString(),
+        updatedAt: createdEvent.updatedAt.toISOString()
+      });
+    });
+  });
 });

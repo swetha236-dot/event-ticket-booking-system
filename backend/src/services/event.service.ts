@@ -118,3 +118,13 @@ export const listUpcomingEvents = async (
     }
   };
 };
+
+/**
+ * Retrieves a single event by its MongoDB ObjectId.
+ */
+export const getEventById = async (
+  eventId: string
+): Promise<PublicEvent | null> => {
+  const event = await Event.findById(eventId);
+  return event ? toPublicEvent(event) : null;
+};

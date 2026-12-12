@@ -2,6 +2,7 @@ import type { RequestHandler } from 'express';
 import mongoose from 'mongoose';
 import {
   createEvent,
+  getEventById,
   listUpcomingEvents,
   type CreateEventInput
 } from '../services/event.service.js';
@@ -42,6 +43,22 @@ export const listEventsHandler: RequestHandler = async (_req, res, next) => {
       | undefined;
     const result = await listUpcomingEvents(query?.page, query?.limit);
     res.status(200).json({ success: true, data: result });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Handles GET /api/events/:id to return details for a single event.
+ */
+export const getEventByIdHandler: RequestHandler<{ id: string }> = async (
+  req,
+  res,
+  next
+) => {
+  try {
+    const event = await getEventById(req.params.id);
+    res.status(200).json({ success: true, data: { event } });
   } catch (error) {
     next(error);
   }
