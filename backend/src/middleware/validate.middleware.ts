@@ -1,4 +1,5 @@
 import type { Request, RequestHandler, Response } from 'express';
+import mongoose from 'mongoose';
 import { z } from 'zod';
 
 const createValidator = (
@@ -81,3 +82,19 @@ const paginationQuerySchema = z.object({
  * Validates standard `page` and `limit` pagination query parameters.
  */
 export const validatePaginationQuery = validateQuery(paginationQuerySchema);
+
+/**
+ * Creates a route `:id` validator enforcing a 24-character hex MongoDB ObjectId.
+ */
+export const validateObjectIdParam = (message: string): RequestHandler =>
+  validateParams(
+    z.object({
+      id: z
+        .string()
+        .refine(
+          (value) =>
+            /^[a-fA-F0-9]{24}$/.test(value) && mongoose.isValidObjectId(value),
+          { message }
+        )
+    })
+  );

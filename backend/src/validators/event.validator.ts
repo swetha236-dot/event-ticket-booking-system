@@ -1,9 +1,8 @@
-import mongoose from 'mongoose';
 import { z } from 'zod';
 import {
   validateBody,
-  validatePaginationQuery,
-  validateParams
+  validateObjectIdParam,
+  validatePaginationQuery
 } from '../middleware/validate.middleware.js';
 
 const nonEmptyText = z.string().trim().min(1);
@@ -31,15 +30,6 @@ const createEventSchema = z
   })
   .strict();
 
-const eventIdParamsSchema = z.object({
-  id: z
-    .string()
-    .refine(
-      (value) => /^[a-fA-F0-9]{24}$/.test(value) && mongoose.isValidObjectId(value),
-      { message: 'Invalid event ID.' }
-    )
-});
-
 const addSeatsSchema = z
   .object({
     seats: z.number().int().positive()
@@ -50,5 +40,5 @@ export const validateCreateEvent = validateBody(createEventSchema);
 export const validateUpdateEvent = validateBody(createEventSchema);
 export const validateAddSeats = validateBody(addSeatsSchema);
 export const validateListEventsQuery = validatePaginationQuery;
-export const validateEventIdParam = validateParams(eventIdParamsSchema);
+export const validateEventIdParam = validateObjectIdParam('Invalid event ID.');
 

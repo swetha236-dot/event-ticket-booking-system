@@ -223,6 +223,36 @@ export const cancelUserBooking = async (
   bookingId: string,
   userId: string
 ): Promise<BookTicketsResult> => {
+  const existingBooking = await Booking.findById(bookingId).select(
+    'user event status'
+  );
+
+  if (!existingBooking) {
+    throw new EventError('Booking not found.', 404);
+  }
+
+  if (existingBooking.user.toString() !== userId) {
+    throw new EventError(
+      'You do not have permission to cancel this booking.',
+      403
+    );
+  }
+
+  if (existingBooking.status === 'cancelled') {
+    throw new EventError('Booking is already cancelled.', 409);
+  }
+
+  const existingEvent = await Event.findById(existingBooking.event).select(
+    'date'
+  );
+
+  if (existingEvent && existingEvent.date.getTime() <= Date.now()) {
+    throw new EventError(
+      'Cannot cancel a booking after the event has started.',
+      409
+    );
+  }
+
   const cancelledBooking = await Booking.findOneAndUpdate(
     { _id: bookingId, user: userId, status: 'confirmed' },
     { $set: { status: 'cancelled' } },
@@ -230,7 +260,7 @@ export const cancelUserBooking = async (
   );
 
   if (!cancelledBooking) {
-    throw new EventError('Unable to cancel booking.', 409);
+    throw new EventError('Booking is already cancelled.', 409);
   }
 
   const updatedEvent = await Event.findOneAndUpdate(

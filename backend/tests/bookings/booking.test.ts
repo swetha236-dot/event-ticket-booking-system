@@ -693,5 +693,171 @@ describe('Bookings API', () => {
       const updatedBooking = await Booking.findById(bookingId);
       expect(updatedBooking?.status).toBe('cancelled');
     });
+
+    it('rejects invalid booking ID with HTTP 400, nonexistent booking with HTTP 404, and non-owner with HTTP 403', async () => {
+      const { user: adminUser } = await createUserAndGetToken(
+        'cancel-auth-admin@example.com',
+        'admin'
+      );
+      const { token: ownerToken } = await createUserAndGetToken(
+        'cancel-owner@example.com',
+        'user'
+      );
+      const { token: otherToken } = await createUserAndGetToken(
+        'cancel-other@example.com',
+        'user'
+      );
+
+      const invalidIdResponse = await request(app)
+        .post('/api/bookings/not-a-valid-id/cancel')
+        .set('Authorization', `Bearer ${ownerToken}`);
+
+      expect(invalidIdResponse.status).toBe(400);
+      expect(invalidIdResponse.body.success).toBe(false);
+      expect(invalidIdResponse.body.message).toBe('Request validation failed.');
+
+      const nonexistentId = new mongoose.Types.ObjectId().toString();
+      const notFoundResponse = await request(app)
+        .post(`/api/bookings/${nonexistentId}/cancel`)
+        .set('Authorization', `Bearer ${ownerToken}`);
+
+      expect(notFoundResponse.status).toBe(404);
+      expect(notFoundResponse.body.success).toBe(false);
+      expect(notFoundResponse.body.message).toBe('Booking not found.');
+
+      const event = await createUpcomingEvent(adminUser._id);
+      const bookResponse = await request(app)
+        .post(`/api/events/${event._id.toString()}/book`)
+        .set('Authorization', `Bearer ${ownerToken}`)
+        .send({ tickets: 2 });
+      const bookingId = bookResponse.body.data.booking.id as string;
+
+      const forbiddenResponse = await request(app)
+        .post(`/api/bookings/${bookingId}/cancel`)
+        .set('Authorization', `Bearer ${otherToken}`);
+
+      expect(forbiddenResponse.status).toBe(403);
+      expect(forbiddenResponse.body.success).toBe(false);
+      expect(forbiddenResponse.body.message).toBe(
+        'You do not have permission to cancel this booking.'
+      );
+    });
+
+    it('allows cancelling a booking for an admin-cancelled future event without changing event status to upcoming', async () => {
+      const { user: adminUser, token: adminToken } =
+        await createUserAndGetToken('cancel-ev-admin@example.com', 'admin');
+      const { token: userToken } = await createUserAndGetToken(
+        'cancel-ev-user@example.com',
+        'user'
+      );
+
+      const event = await createUpcomingEvent(adminUser._id, {
+        totalSeats: 50,
+        availableSeats: 50
+      });
+
+      const bookResponse = await request(app)
+        .post(`/api/events/${event._id.toString()}/book`)
+        .set('Authorization', `Bearer ${userToken}`)
+        .send({ tickets: 5 });
+      const bookingId = bookResponse.body.data.booking.id as string;
+
+      // Admin cancels the event before the user cancels their booking.
+      const deleteEventRes = await request(app)
+        .delete(`/api/events/${event._id.toString()}`)
+        .set('Authorization', `Bearer ${adminToken}`);
+      expect(deleteEventRes.status).toBe(200);
+
+      const cancelResponse = await request(app)
+        .post(`/api/bookings/${bookingId}/cancel`)
+        .set('Authorization', `Bearer ${userToken}`);
+
+      expect(cancelResponse.status).toBe(200);
+      expect(cancelResponse.body.data.booking.status).toBe('cancelled');
+      expect(cancelResponse.body.data.availableSeats).toBe(50);
+
+      const updatedEvent = await Event.findById(event._id);
+      expect(updatedEvent?.availableSeats).toBe(50);
+      expect(updatedEvent?.status).toBe('cancelled');
+    });
+
+    it('rejects cancelling a booking after the event has started with HTTP 409', async () => {
+      const { user: adminUser } = await createUserAndGetToken(
+        'cancel-past-admin@example.com',
+        'admin'
+      );
+      const { user: regularUser, token: userToken } =
+        await createUserAndGetToken('cancel-past-user@example.com', 'user');
+
+      const startedEvent = await createUpcomingEvent(adminUser._id, {
+        date: new Date(Date.now() - 60_000),
+        totalSeats: 50,
+        availableSeats: 48
+      });
+
+      const booking = await Booking.create({
+        user: regularUser._id,
+        event: startedEvent._id,
+        tickets: 2,
+        ticketPrice: 499,
+        totalPrice: 998,
+        status: 'confirmed'
+      });
+
+      const response = await request(app)
+        .post(`/api/bookings/${booking._id.toString()}/cancel`)
+        .set('Authorization', `Bearer ${userToken}`);
+
+      expect(response.status).toBe(409);
+      expect(response.body.success).toBe(false);
+      expect(response.body.message).toBe(
+        'Cannot cancel a booking after the event has started.'
+      );
+
+      const unchangedBooking = await Booking.findById(booking._id);
+      expect(unchangedBooking?.status).toBe('confirmed');
+      const unchangedEvent = await Event.findById(startedEvent._id);
+      expect(unchangedEvent?.availableSeats).toBe(48);
+    });
+
+    it('rejects duplicate cancellation with HTTP 409 and restores seats only once under concurrent requests', async () => {
+      const { user: adminUser } = await createUserAndGetToken(
+        'cancel-dup-admin@example.com',
+        'admin'
+      );
+      const { token: userToken } = await createUserAndGetToken(
+        'cancel-dup-user@example.com',
+        'user'
+      );
+
+      const event = await createUpcomingEvent(adminUser._id, {
+        totalSeats: 20,
+        availableSeats: 20
+      });
+
+      const bookResponse = await request(app)
+        .post(`/api/events/${event._id.toString()}/book`)
+        .set('Authorization', `Bearer ${userToken}`)
+        .send({ tickets: 4 });
+      const bookingId = bookResponse.body.data.booking.id as string;
+
+      const [resOne, resTwo] = await Promise.all([
+        request(app)
+          .post(`/api/bookings/${bookingId}/cancel`)
+          .set('Authorization', `Bearer ${userToken}`),
+        request(app)
+          .post(`/api/bookings/${bookingId}/cancel`)
+          .set('Authorization', `Bearer ${userToken}`)
+      ]);
+
+      const statuses = [resOne.status, resTwo.status].sort((a, b) => a - b);
+      expect(statuses).toEqual([200, 409]);
+
+      const conflictRes = resOne.status === 409 ? resOne : resTwo;
+      expect(conflictRes.body.message).toBe('Booking is already cancelled.');
+
+      const updatedEvent = await Event.findById(event._id);
+      expect(updatedEvent?.availableSeats).toBe(20);
+    });
   });
 });
