@@ -80,4 +80,16 @@ const authMiddleware: RequestHandler = (req, res, next) => {
   }
 };
 
+export const requireAdmin: RequestHandler = (_req, res, next) => {
+  if (res.locals.userRole !== 'admin') {
+    res.status(403).json({
+      success: false,
+      message: 'Administrator access is required.'
+    });
+    return;
+  }
+
+  next();
+};
+
 export default authMiddleware;
