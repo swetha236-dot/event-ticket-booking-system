@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import bcrypt from 'bcryptjs';
 import mongoose from 'mongoose';
 import request from 'supertest';
@@ -265,6 +265,77 @@ describe('Bookings API', () => {
 
       const unchangedLowSeatEvent = await Event.findById(lowSeatEvent._id);
       expect(unchangedLowSeatEvent?.availableSeats).toBe(2);
+      expect(await Booking.countDocuments()).toBe(0);
+    });
+
+    it('prevents overbooking when concurrent requests compete for limited seats', async () => {
+      const { user: adminUser } = await createUserAndGetToken(
+        'book-race-admin@example.com',
+        'admin'
+      );
+      const { token: userOneToken } = await createUserAndGetToken(
+        'book-race-user1@example.com',
+        'user'
+      );
+      const { token: userTwoToken } = await createUserAndGetToken(
+        'book-race-user2@example.com',
+        'user'
+      );
+
+      const event = await createUpcomingEvent(adminUser._id, {
+        totalSeats: 3,
+        availableSeats: 3
+      });
+
+      const [resOne, resTwo] = await Promise.all([
+        request(app)
+          .post(`/api/events/${event._id.toString()}/book`)
+          .set('Authorization', `Bearer ${userOneToken}`)
+          .send({ tickets: 2 }),
+        request(app)
+          .post(`/api/events/${event._id.toString()}/book`)
+          .set('Authorization', `Bearer ${userTwoToken}`)
+          .send({ tickets: 2 })
+      ]);
+
+      const statuses = [resOne.status, resTwo.status].sort((a, b) => a - b);
+      expect(statuses).toEqual([201, 409]);
+
+      const updatedEvent = await Event.findById(event._id);
+      expect(updatedEvent?.availableSeats).toBe(1);
+      expect(await Booking.countDocuments({ event: event._id })).toBe(1);
+    });
+
+    it('restores decremented seats if booking persistence fails', async () => {
+      const { user: adminUser } = await createUserAndGetToken(
+        'book-fail-admin@example.com',
+        'admin'
+      );
+      const { token: userToken } = await createUserAndGetToken(
+        'book-fail-user@example.com',
+        'user'
+      );
+
+      const event = await createUpcomingEvent(adminUser._id, {
+        totalSeats: 10,
+        availableSeats: 10
+      });
+
+      vi.spyOn(Booking, 'create').mockRejectedValueOnce(
+        new Error('Database write failed')
+      );
+
+      const response = await request(app)
+        .post(`/api/events/${event._id.toString()}/book`)
+        .set('Authorization', `Bearer ${userToken}`)
+        .send({ tickets: 4 });
+
+      expect(response.status).toBe(500);
+      expect(response.body.success).toBe(false);
+      expect(response.body.message).toBe('Internal server error.');
+
+      const recoveredEvent = await Event.findById(event._id);
+      expect(recoveredEvent?.availableSeats).toBe(10);
       expect(await Booking.countDocuments()).toBe(0);
     });
   });

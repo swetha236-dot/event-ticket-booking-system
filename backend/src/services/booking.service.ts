@@ -85,20 +85,35 @@ export const bookEventTickets = async (
   );
 
   if (!updatedEvent) {
-    await resolveBookingFailure(eventId, now);
+    return resolveBookingFailure(eventId, now);
   }
 
-  const booking = await Booking.create({
-    user: userId,
-    event: updatedEvent!._id,
-    tickets,
-    ticketPrice: updatedEvent!.ticketPrice,
-    totalPrice: tickets * updatedEvent!.ticketPrice,
-    status: 'confirmed'
-  });
+  try {
+    const booking = await Booking.create({
+      user: userId,
+      event: updatedEvent._id,
+      tickets,
+      ticketPrice: updatedEvent.ticketPrice,
+      totalPrice: tickets * updatedEvent.ticketPrice,
+      status: 'confirmed'
+    });
 
-  return {
-    booking: toPublicBooking(booking),
-    availableSeats: updatedEvent!.availableSeats
-  };
+    return {
+      booking: toPublicBooking(booking),
+      availableSeats: updatedEvent.availableSeats
+    };
+  } catch (error) {
+    // Guard against restoring seats beyond totalSeats (e.g., concurrent capacity edits).
+    await Event.updateOne(
+      {
+        _id: updatedEvent._id,
+        $expr: {
+          $lte: [{ $add: ['$availableSeats', tickets] }, '$totalSeats']
+        }
+      },
+      { $inc: { availableSeats: tickets } }
+    ).catch(() => {});
+
+    throw error;
+  }
 };
