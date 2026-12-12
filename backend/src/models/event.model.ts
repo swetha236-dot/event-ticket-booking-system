@@ -26,11 +26,13 @@ const eventSchema = new Schema(
     },
     ticketPrice: {
       type: Number,
-      required: true
+      required: true,
+      min: 0
     },
     totalSeats: {
       type: Number,
-      required: true
+      required: true,
+      min: 1
     },
     availableSeats: {
       type: Number,
@@ -51,6 +53,8 @@ const eventSchema = new Schema(
   },
   { timestamps: true }
 );
+
+eventSchema.index({ status: 1, date: 1 });
 
 const Event = model('Event', eventSchema);
 
