@@ -68,7 +68,7 @@ npm run dev
 ```
 
 The frontend reads the backend API base URL from `VITE_API_BASE_URL`. See
-`frontend/README.md` for build and lint commands.
+`frontend/README.md` for test, build, and lint commands.
 
 ## Project Status
 development in process

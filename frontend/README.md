@@ -16,6 +16,7 @@ backend's default local port.
 ## Verification
 
 ```powershell
+npm run test
 npm run lint
 npm run build
 ```
