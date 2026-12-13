@@ -1,4 +1,9 @@
-import { apiClient, setAccessToken } from '../../../lib/apiClient'
+import axios from 'axios'
+import {
+  apiClient,
+  clearAccessToken,
+  setAccessToken,
+} from '../../../lib/apiClient'
 import type {
   ApiEnvelope,
   AuthCredentials,
@@ -34,10 +39,22 @@ export async function registerUser(
   return response.data.data.user
 }
 
-export async function fetchCurrentUser(): Promise<PublicUser> {
-  const response = await apiClient.get<ApiEnvelope<{ user: PublicUser }>>(
-    '/auth/me',
-  )
+export async function fetchCurrentUser(): Promise<PublicUser | null> {
+  try {
+    const response = await apiClient.get<ApiEnvelope<{ user: PublicUser }>>(
+      '/auth/me',
+    )
 
-  return response.data.data.user
+    return response.data.data.user
+  } catch (error) {
+    if (
+      axios.isAxiosError(error) &&
+      [401, 404].includes(error.response?.status ?? 0)
+    ) {
+      clearAccessToken()
+      return null
+    }
+
+    throw error
+  }
 }
