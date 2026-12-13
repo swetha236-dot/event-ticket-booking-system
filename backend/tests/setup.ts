@@ -1,7 +1,7 @@
 
 import fs from 'node:fs';
 import mongoose from 'mongoose';
-import { MongoMemoryServer } from 'mongodb-memory-server';
+import { MongoMemoryReplSet } from 'mongodb-memory-server';
 import {
   beforeAll,
   afterAll,
@@ -11,7 +11,7 @@ import {
 const TEST_JWT_SECRET = 'test-jwt-secret-must-be-at-least-32-bytes-long';
 const WINDOWS_LOCAL_MONGOD = 'C:\\Program Files\\MongoDB\\Server\\9.0\\bin\\mongod.exe';
 
-let mongoServer: MongoMemoryServer;
+let mongoServer: MongoMemoryReplSet;
 
 const resolveMongoBinaryOptions = () => {
   if (process.env.MONGOMS_SYSTEM_BINARY) {
@@ -30,9 +30,10 @@ beforeAll(async () => {
   process.env.JWT_EXPIRES_IN ??= '1h';
 
   const binaryOptions = resolveMongoBinaryOptions();
-  mongoServer = await MongoMemoryServer.create(
-    binaryOptions ? { binary: binaryOptions } : undefined
-  );
+  mongoServer = await MongoMemoryReplSet.create({
+    binary: binaryOptions,
+    replSet: { count: 1 }
+  });
 
   await mongoose.connect(mongoServer.getUri());
 });

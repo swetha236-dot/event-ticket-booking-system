@@ -151,7 +151,7 @@ export function AdminDashboardPage() {
             </span>
             <span className="admin-dashboard-action__copy">
               <strong>Create Event</strong>
-              <span>Open the event creation placeholder.</span>
+              <span>Add an event to the upcoming schedule.</span>
             </span>
             <span aria-hidden="true" className="admin-dashboard-action__arrow">
               →
@@ -178,7 +178,7 @@ export function AdminDashboardPage() {
             </span>
             <span className="admin-dashboard-action__copy">
               <strong>Manage Events</strong>
-              <span>Open the event management placeholder.</span>
+              <span>Review, update, or cancel upcoming events.</span>
             </span>
             <span aria-hidden="true" className="admin-dashboard-action__arrow">
               →

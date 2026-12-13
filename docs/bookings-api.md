@@ -37,9 +37,10 @@ Clients cannot supply or override `user`, `ticketPrice`, `totalPrice`, `status`,
 
 ## Concurrency & Data Integrity Guarantees
 
-- **Atomic Seat Reservation (`POST /api/events/:id/book`)**: Uses a single atomic `Event.findOneAndUpdate` filter (`status: 'upcoming'`, `date > now`, `availableSeats >= tickets`) with `$inc: { availableSeats: -tickets }` to prevent overselling under concurrent requests.
-- **Guarded Compensation Rollback**: Because standalone MongoDB test/dev deployments do not support multi-document transactions, if `Booking.create` fails after seat reservation, a guarded `Event.updateOne` restores `tickets` only if `availableSeats + tickets <= totalSeats`.
-- **Idempotent Cancellation (`POST /api/bookings/:id/cancel`)**: Uses an atomic `Booking.findOneAndUpdate({ _id, user, status: 'confirmed' }, { $set: { status: 'cancelled' } })` transition so concurrent cancellation requests restore seats **at most once**, and preserves `event.status: 'cancelled'` when cancelling a booking on an admin-cancelled future event.
+- **Atomic booking (`POST /api/events/:id/book`)**: A MongoDB transaction atomically reserves seats using an `Event.findOneAndUpdate` filter (`status: 'upcoming'`, `date > now`, `availableSeats >= tickets`) and creates the booking. Failed booking writes roll back the seat reservation.
+- **Atomic cancellation (`POST /api/bookings/:id/cancel`)**: A MongoDB transaction changes a confirmed booking to cancelled and restores its seats together. Concurrent duplicate cancellations can commit only once; an inventory restoration failure aborts the booking status change.
+- **Deployment requirement**: MongoDB transactions require a replica set or sharded cluster. The backend checks this at startup and fails with a configuration error when connected to a standalone server. The backend integration suite uses a one-node in-memory replica set.
+- **Event capacity edits**: The update endpoint compares observed inventory values and retries after concurrent changes, preserving confirmed booking/cancellation seat updates and rejecting capacity below the currently booked amount.
 
 ---
 

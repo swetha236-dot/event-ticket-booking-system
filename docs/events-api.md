@@ -161,7 +161,7 @@ Returns only events where `status === 'upcoming'` and `date > now`, sorted by `d
 - **Method & Path:** `PUT /api/events/:id`
 - **Access:** Authenticated Administrator (`role: 'admin'`)
 
-Replaces editable event fields (`title`, `description`, `date`, `location`, `ticketPrice`, `totalSeats`) and updates `updatedAt`. Preserves booked seat inventory by recalculating `availableSeats = newTotalSeats - (oldTotalSeats - oldAvailableSeats)`.
+Replaces editable event fields (`title`, `description`, `date`, `location`, `ticketPrice`, `totalSeats`) and updates `updatedAt`. Preserves booked seat inventory by recalculating `availableSeats = newTotalSeats - bookedSeats`. The update uses a compare-and-set filter over the observed capacity and available-seat values; if inventory changes concurrently, it reloads and retries up to five times rather than overwriting a booking or cancellation update.
 
 #### Path Parameters & Request Body
 - Path parameter `id`: Valid 24-character hexadecimal MongoDB `ObjectId`.
@@ -176,6 +176,7 @@ Returns `{ "success": true, "data": { "event": { ... } } }`.
 - `403 Forbidden`: Non-admin user (`"Administrator access is required."`).
 - `404 Not Found`: Event does not exist (`"Event not found."`).
 - `409 Conflict`: New `totalSeats` is lower than already-booked seats (`"Total seats cannot be less than already booked seats."`).
+- `409 Conflict`: Inventory keeps changing during the bounded update retries; retry the event update.
 - `500 Internal Server Error`: Unexpected server error (`"Internal server error."`).
 
 ---

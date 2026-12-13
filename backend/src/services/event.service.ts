@@ -46,6 +46,8 @@ export class EventError extends Error {
   }
 }
 
+const MAX_EVENT_UPDATE_ATTEMPTS = 5;
+
 interface EventRecord {
   _id: { toString(): string };
   title: string;
@@ -146,33 +148,52 @@ export const updateEventById = async (
   eventId: string,
   input: CreateEventInput
 ): Promise<PublicEvent | null> => {
-  const existingEvent = await Event.findById(eventId);
+  for (let attempt = 0; attempt < MAX_EVENT_UPDATE_ATTEMPTS; attempt += 1) {
+    const existingEvent = await Event.findById(eventId);
 
-  if (!existingEvent) {
-    return null;
-  }
+    if (!existingEvent) {
+      return null;
+    }
 
-  const bookedSeats =
-    existingEvent.totalSeats - existingEvent.availableSeats;
+    const bookedSeats =
+      existingEvent.totalSeats - existingEvent.availableSeats;
 
-  if (input.totalSeats < bookedSeats) {
-    throw new EventError(
-      'Total seats cannot be less than already booked seats.',
-      409
+    if (input.totalSeats < bookedSeats) {
+      throw new EventError(
+        'Total seats cannot be less than already booked seats.',
+        409
+      );
+    }
+
+    const updatedEvent = await Event.findOneAndUpdate(
+      {
+        _id: eventId,
+        totalSeats: existingEvent.totalSeats,
+        availableSeats: existingEvent.availableSeats
+      },
+      {
+        $set: {
+          title: input.title,
+          description: input.description,
+          date: new Date(input.date),
+          location: input.location,
+          ticketPrice: input.ticketPrice,
+          totalSeats: input.totalSeats,
+          availableSeats: input.totalSeats - bookedSeats
+        }
+      },
+      { returnDocument: 'after', runValidators: true }
     );
+
+    if (updatedEvent) {
+      return toPublicEvent(updatedEvent);
+    }
   }
 
-  existingEvent.title = input.title;
-  existingEvent.description = input.description;
-  existingEvent.date = new Date(input.date);
-  existingEvent.location = input.location;
-  existingEvent.ticketPrice = input.ticketPrice;
-  existingEvent.totalSeats = input.totalSeats;
-  existingEvent.availableSeats = input.totalSeats - bookedSeats;
-
-  await existingEvent.save();
-
-  return toPublicEvent(existingEvent);
+  throw new EventError(
+    'Event inventory changed while it was being updated. Please try again.',
+    409
+  );
 };
 
 /**
@@ -181,20 +202,22 @@ export const updateEventById = async (
 export const cancelEventById = async (
   eventId: string
 ): Promise<PublicEvent | null> => {
-  const existingEvent = await Event.findById(eventId);
+  const cancelledEvent = await Event.findOneAndUpdate(
+    { _id: eventId, status: 'upcoming' },
+    { $set: { status: 'cancelled' } },
+    { returnDocument: 'after' }
+  );
 
+  if (cancelledEvent) {
+    return toPublicEvent(cancelledEvent);
+  }
+
+  const existingEvent = await Event.findById(eventId).select('_id');
   if (!existingEvent) {
     return null;
   }
 
-  if (existingEvent.status === 'cancelled') {
-    throw new EventError('Event is already cancelled.', 409);
-  }
-
-  existingEvent.status = 'cancelled';
-  await existingEvent.save();
-
-  return toPublicEvent(existingEvent);
+  throw new EventError('Event is already cancelled.', 409);
 };
 
 /**

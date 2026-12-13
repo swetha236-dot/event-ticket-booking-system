@@ -70,11 +70,11 @@ function renderDashboard() {
             path="/admin/dashboard"
           />
           <Route
-            element={<p>Create Event placeholder</p>}
+            element={<p>Create Event destination</p>}
             path="/admin/events/create"
           />
           <Route
-            element={<p>Manage Events placeholder</p>}
+            element={<p>Manage Events destination</p>}
             path="/admin/events"
           />
           <Route
@@ -215,21 +215,21 @@ describe('AdminDashboardPage', () => {
     }
   })
 
-  it('navigates to the Create Event placeholder', async () => {
+  it('navigates to the Create Event page', async () => {
     const user = userEvent.setup()
     vi.mocked(fetchAdminDashboardEvents).mockResolvedValue(upcomingEvents)
     renderDashboard()
 
     await user.click(await screen.findByRole('link', { name: /Create Event/ }))
-    expect(screen.getByText('Create Event placeholder')).toBeInTheDocument()
+    expect(screen.getByText('Create Event destination')).toBeInTheDocument()
   })
 
-  it('navigates to the Manage Events placeholder', async () => {
+  it('navigates to the Manage Events page', async () => {
     const user = userEvent.setup()
     vi.mocked(fetchAdminDashboardEvents).mockResolvedValue(upcomingEvents)
     renderDashboard()
 
     await user.click(await screen.findByRole('link', { name: /Manage Events/ }))
-    expect(screen.getByText('Manage Events placeholder')).toBeInTheDocument()
+    expect(screen.getByText('Manage Events destination')).toBeInTheDocument()
   })
 })

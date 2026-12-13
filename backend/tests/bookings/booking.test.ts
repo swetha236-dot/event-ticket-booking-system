@@ -694,6 +694,40 @@ describe('Bookings API', () => {
       expect(updatedBooking?.status).toBe('cancelled');
     });
 
+    it('keeps the booking confirmed when seat restoration fails', async () => {
+      const { user: adminUser } = await createUserAndGetToken(
+        'cancel-rollback-admin@example.com',
+        'admin'
+      );
+      const { user, token } = await createUserAndGetToken(
+        'cancel-rollback-user@example.com'
+      );
+      const event = await createUpcomingEvent(adminUser._id, {
+        totalSeats: 20,
+        availableSeats: 16
+      });
+      const booking = await Booking.create({
+        user: user._id,
+        event: event._id,
+        tickets: 4,
+        ticketPrice: 499,
+        totalPrice: 1996,
+        status: 'confirmed'
+      });
+      vi.spyOn(Event, 'findOneAndUpdate').mockRejectedValueOnce(
+        new Error('Inventory write failed')
+      );
+
+      const response = await request(app)
+        .post(`/api/bookings/${booking._id.toString()}/cancel`)
+        .set('Authorization', `Bearer ${token}`);
+
+      expect(response.status).toBe(500);
+      expect(response.body.message).toBe('Internal server error.');
+      expect((await Booking.findById(booking._id))?.status).toBe('confirmed');
+      expect((await Event.findById(event._id))?.availableSeats).toBe(16);
+    });
+
     it('rejects invalid booking ID with HTTP 400, nonexistent booking with HTTP 404, and non-owner with HTTP 403', async () => {
       const { user: adminUser } = await createUserAndGetToken(
         'cancel-auth-admin@example.com',

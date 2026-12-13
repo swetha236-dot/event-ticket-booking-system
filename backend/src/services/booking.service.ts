@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import Booking, { type BookingStatus } from '../models/booking.model.js';
 import Event, { type EventStatus } from '../models/event.model.js';
 import { EventError, type PaginationMeta } from './event.service.js';
@@ -70,9 +71,12 @@ const toPublicBooking = (booking: BookingRecord): PublicBooking => ({
 
 const resolveBookingFailure = async (
   eventId: string,
-  now: Date
+  now: Date,
+  session: mongoose.ClientSession
 ): Promise<never> => {
-  const event = await Event.findById(eventId).select('status date');
+  const event = await Event.findById(eventId)
+    .select('status date')
+    .session(session);
 
   if (!event) {
     throw new EventError('Event not found.', 404);
@@ -97,49 +101,54 @@ export const bookEventTickets = async (
   userId: string,
   tickets: number
 ): Promise<BookTicketsResult> => {
-  const now = new Date();
-  const updatedEvent = await Event.findOneAndUpdate(
-    {
-      _id: eventId,
-      status: 'upcoming',
-      date: { $gt: now },
-      availableSeats: { $gte: tickets }
-    },
-    { $inc: { availableSeats: -tickets } },
-    { returnDocument: 'after' }
-  );
-
-  if (!updatedEvent) {
-    return resolveBookingFailure(eventId, now);
-  }
-
+  const session = await mongoose.startSession();
+  let bookingResult: BookTicketsResult | undefined;
   try {
-    const booking = await Booking.create({
-      user: userId,
-      event: updatedEvent._id,
-      tickets,
-      ticketPrice: updatedEvent.ticketPrice,
-      totalPrice: tickets * updatedEvent.ticketPrice,
-      status: 'confirmed'
+    await session.withTransaction(async () => {
+      const now = new Date();
+      const updatedEvent = await Event.findOneAndUpdate(
+        {
+          _id: eventId,
+          status: 'upcoming',
+          date: { $gt: now },
+          availableSeats: { $gte: tickets }
+        },
+        { $inc: { availableSeats: -tickets } },
+        { returnDocument: 'after', session }
+      );
+
+      if (!updatedEvent) {
+        await resolveBookingFailure(eventId, now, session);
+        return;
+      }
+
+      const [booking] = await Booking.create(
+        [
+          {
+            user: userId,
+            event: updatedEvent._id,
+            tickets,
+            ticketPrice: updatedEvent.ticketPrice,
+            totalPrice: tickets * updatedEvent.ticketPrice,
+            status: 'confirmed'
+          }
+        ],
+        { session }
+      );
+
+      bookingResult = {
+        booking: toPublicBooking(booking),
+        availableSeats: updatedEvent.availableSeats
+      };
     });
 
-    return {
-      booking: toPublicBooking(booking),
-      availableSeats: updatedEvent.availableSeats
-    };
-  } catch (error) {
-    // Guard against restoring seats beyond totalSeats (e.g., concurrent capacity edits).
-    await Event.updateOne(
-      {
-        _id: updatedEvent._id,
-        $expr: {
-          $lte: [{ $add: ['$availableSeats', tickets] }, '$totalSeats']
-        }
-      },
-      { $inc: { availableSeats: tickets } }
-    ).catch(() => {});
+    if (!bookingResult) {
+      throw new Error('Booking transaction completed without a result.');
+    }
 
-    throw error;
+    return bookingResult;
+  } finally {
+    await session.endSession();
   }
 };
 
@@ -223,62 +232,88 @@ export const cancelUserBooking = async (
   bookingId: string,
   userId: string
 ): Promise<BookTicketsResult> => {
-  const existingBooking = await Booking.findById(bookingId).select(
-    'user event status'
-  );
+  const session = await mongoose.startSession();
+  let cancellationResult: BookTicketsResult | undefined;
+  try {
+    await session.withTransaction(async () => {
+      const existingBooking = await Booking.findById(bookingId)
+        .select('user event status')
+        .session(session);
 
-  if (!existingBooking) {
-    throw new EventError('Booking not found.', 404);
-  }
-
-  if (existingBooking.user.toString() !== userId) {
-    throw new EventError(
-      'You do not have permission to cancel this booking.',
-      403
-    );
-  }
-
-  if (existingBooking.status === 'cancelled') {
-    throw new EventError('Booking is already cancelled.', 409);
-  }
-
-  const existingEvent = await Event.findById(existingBooking.event).select(
-    'date'
-  );
-
-  if (existingEvent && existingEvent.date.getTime() <= Date.now()) {
-    throw new EventError(
-      'Cannot cancel a booking after the event has started.',
-      409
-    );
-  }
-
-  const cancelledBooking = await Booking.findOneAndUpdate(
-    { _id: bookingId, user: userId, status: 'confirmed' },
-    { $set: { status: 'cancelled' } },
-    { returnDocument: 'after' }
-  );
-
-  if (!cancelledBooking) {
-    throw new EventError('Booking is already cancelled.', 409);
-  }
-
-  const updatedEvent = await Event.findOneAndUpdate(
-    {
-      _id: cancelledBooking.event,
-      $expr: {
-        $lte: [
-          { $add: ['$availableSeats', cancelledBooking.tickets] },
-          '$totalSeats'
-        ]
+      if (!existingBooking) {
+        throw new EventError('Booking not found.', 404);
       }
-    },
-    { $inc: { availableSeats: cancelledBooking.tickets } },
-    { returnDocument: 'after' }
-  );
 
-  return {
-    booking: toPublicBooking(cancelledBooking),
-    availableSeats: updatedEvent?.availableSeats ?? 0
-  };
+      if (existingBooking.user.toString() !== userId) {
+        throw new EventError(
+          'You do not have permission to cancel this booking.',
+          403
+        );
+      }
+
+      if (existingBooking.status === 'cancelled') {
+        throw new EventError('Booking is already cancelled.', 409);
+      }
+
+      const existingEvent = await Event.findById(existingBooking.event)
+        .select('date')
+        .session(session);
+
+      if (existingEvent && existingEvent.date.getTime() <= Date.now()) {
+        throw new EventError(
+          'Cannot cancel a booking after the event has started.',
+          409
+        );
+      }
+
+      const cancelledBooking = await Booking.findOneAndUpdate(
+        { _id: bookingId, user: userId, status: 'confirmed' },
+        { $set: { status: 'cancelled' } },
+        { returnDocument: 'after', session }
+      );
+
+      if (!cancelledBooking) {
+        throw new EventError('Booking is already cancelled.', 409);
+      }
+
+      let availableSeats = 0;
+      if (existingEvent) {
+        const updatedEvent = await Event.findOneAndUpdate(
+          {
+            _id: cancelledBooking.event,
+            $expr: {
+              $lte: [
+                { $add: ['$availableSeats', cancelledBooking.tickets] },
+                '$totalSeats'
+              ]
+            }
+          },
+          { $inc: { availableSeats: cancelledBooking.tickets } },
+          { returnDocument: 'after', session }
+        );
+
+        if (!updatedEvent) {
+          throw new EventError(
+            'Event seat inventory could not be restored.',
+            409
+          );
+        }
+
+        availableSeats = updatedEvent.availableSeats;
+      }
+
+      cancellationResult = {
+        booking: toPublicBooking(cancelledBooking),
+        availableSeats
+      };
+    });
+
+    if (!cancellationResult) {
+      throw new Error('Booking cancellation transaction completed without a result.');
+    }
+
+    return cancellationResult;
+  } finally {
+    await session.endSession();
+  }
 };

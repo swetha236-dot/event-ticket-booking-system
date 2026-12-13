@@ -17,6 +17,18 @@ const connectDB = async (): Promise<void> => {
     serverSelectionTimeoutMS: 10000
   });
 
+  const database = mongoose.connection.db;
+  if (!database) {
+    throw new Error('MongoDB connection did not expose a database handle.');
+  }
+
+  const topology = await database.admin().command({ hello: 1 });
+  if (typeof topology.setName !== 'string' && topology.msg !== 'isdbgrid') {
+    throw new Error(
+      'MongoDB must run as a replica set or sharded cluster to support booking transactions.'
+    );
+  }
+
   console.log('MongoDB connected successfully!');
 };
 

@@ -1,9 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import mongoose from 'mongoose';
 import request from 'supertest';
 import app from '../../src/app.js';
+import Booking from '../../src/models/booking.model.js';
 import User from '../../src/models/user.model.js';
 import Event from '../../src/models/event.model.js';
 
@@ -692,6 +693,64 @@ describe('Events API', () => {
         'Total seats cannot be less than already booked seats.'
       );
     });
+
+    it('retries capacity edits after a concurrent booking changes inventory', async () => {
+      const { adminUser, adminToken } = await createAdminAndGetToken(
+        'admin-update-race@example.com'
+      );
+      const user = await User.create({
+        name: 'Booking User',
+        email: 'update-race-user@example.com',
+        passwordHash: await bcrypt.hash('StrongPassword123!', 10),
+        role: 'user'
+      });
+      const existingEvent = await Event.create({
+        ...validEventPayload,
+        date: new Date(validEventPayload.date),
+        totalSeats: 10,
+        availableSeats: 10,
+        status: 'upcoming',
+        createdBy: adminUser._id
+      });
+
+      const findOneAndUpdate = Event.findOneAndUpdate.bind(Event);
+      vi.spyOn(Event, 'findOneAndUpdate').mockImplementationOnce(
+        async (...args) => {
+          await Event.updateOne(
+            { _id: existingEvent._id },
+            { $inc: { availableSeats: -8 } }
+          );
+          await Booking.create({
+            user: user._id,
+            event: existingEvent._id,
+            tickets: 8,
+            ticketPrice: 499,
+            totalPrice: 3992,
+            status: 'confirmed'
+          });
+          return findOneAndUpdate(...args);
+        }
+      );
+
+      const response = await request(app)
+        .put(`/api/events/${existingEvent._id.toString()}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          ...validEventPayload,
+          title: 'Updated while seats are being booked',
+          totalSeats: 10
+        });
+
+      expect(response.status).toBe(200);
+      expect(response.body.data.event.availableSeats).toBe(2);
+      const updatedEvent = await Event.findById(existingEvent._id);
+      expect(updatedEvent?.availableSeats).toBe(2);
+      expect(await Booking.countDocuments({ event: existingEvent._id })).toBe(1);
+      expect(
+        updatedEvent!.totalSeats -
+          updatedEvent!.availableSeats
+      ).toBe(8);
+    });
   });
 
   describe('DELETE /api/events/:id', () => {
@@ -805,6 +864,34 @@ describe('Events API', () => {
       expect(response.status).toBe(409);
       expect(response.body.success).toBe(false);
       expect(response.body.message).toBe('Event is already cancelled.');
+    });
+
+    it('allows only one concurrent event cancellation to succeed', async () => {
+      const { adminUser, adminToken } = await createAdminAndGetToken(
+        'admin-concurrent-cancel@example.com'
+      );
+      const event = await Event.create({
+        ...validEventPayload,
+        date: new Date(validEventPayload.date),
+        availableSeats: validEventPayload.totalSeats,
+        status: 'upcoming',
+        createdBy: adminUser._id
+      });
+
+      const [firstResponse, secondResponse] = await Promise.all([
+        request(app)
+          .delete(`/api/events/${event._id.toString()}`)
+          .set('Authorization', `Bearer ${adminToken}`),
+        request(app)
+          .delete(`/api/events/${event._id.toString()}`)
+          .set('Authorization', `Bearer ${adminToken}`)
+      ]);
+
+      expect([firstResponse.status, secondResponse.status].sort()).toEqual([
+        200,
+        409
+      ]);
+      expect((await Event.findById(event._id))?.status).toBe('cancelled');
     });
   });
 });
