@@ -1,5 +1,6 @@
 import { Link, Route, Routes } from 'react-router-dom'
 import { AppLayout } from './components/layout/AppLayout'
+import { EventDetailsPage } from './features/events/pages/EventDetailsPage'
 import { EventsPage } from './features/events/pages/EventsPage'
 import { MyBookingsPage } from './features/bookings/pages/MyBookingsPage'
 import { LoginPage } from './features/auth/pages/LoginPage'
@@ -54,6 +55,7 @@ function App() {
       <Route element={<ProtectedRoute />}>
         <Route element={<AppLayout theme="dark" />}>
           <Route path="/events" element={<EventsPage />} />
+          <Route path="/events/:eventId" element={<EventDetailsPage />} />
         </Route>
         <Route element={<AppLayout />}>
           <Route path="/my-bookings" element={<MyBookingsPage />} />
