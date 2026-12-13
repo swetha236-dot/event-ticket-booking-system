@@ -32,4 +32,11 @@ export interface UpcomingEventsEnvelope {
   data: UpcomingEventsPage
 }
 
+export interface EventDetailsEnvelope {
+  success: boolean
+  data: {
+    event: PublicEvent
+  }
+}
+
 export const EVENTS_PAGE_SIZE = 9

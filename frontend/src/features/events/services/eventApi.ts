@@ -1,8 +1,10 @@
 import { apiClient } from '../../../lib/apiClient'
 import {
   EVENTS_PAGE_SIZE,
+  type EventDetailsEnvelope,
   type UpcomingEventsEnvelope,
   type UpcomingEventsPage,
+  type PublicEvent,
 } from '../types/event'
 
 export async function fetchUpcomingEvents(
@@ -16,4 +18,12 @@ export async function fetchUpcomingEvents(
   })
 
   return response.data.data
+}
+
+export async function fetchEventById(eventId: string): Promise<PublicEvent> {
+  const response = await apiClient.get<EventDetailsEnvelope>(
+    `/events/${encodeURIComponent(eventId)}`,
+  )
+
+  return response.data.data.event
 }
