@@ -52,8 +52,10 @@ function App() {
         <Route path="/register" element={<RegisterPage />} />
       </Route>
       <Route element={<ProtectedRoute />}>
-        <Route element={<AppLayout />}>
+        <Route element={<AppLayout theme="dark" />}>
           <Route path="/events" element={<EventsPage />} />
+        </Route>
+        <Route element={<AppLayout />}>
           <Route path="/my-bookings" element={<MyBookingsPage />} />
         </Route>
         <Route element={<AdminRoute />}>

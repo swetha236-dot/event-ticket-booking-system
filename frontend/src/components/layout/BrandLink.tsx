@@ -2,11 +2,12 @@ import { Link } from 'react-router-dom'
 
 interface BrandLinkProps {
   to: string
+  label?: string
 }
 
-export function BrandLink({ to }: BrandLinkProps) {
+export function BrandLink({ label = 'Event Ticket Booking', to }: BrandLinkProps) {
   return (
-    <Link aria-label="Event Ticket Booking home" className="brand" to={to}>
+    <Link aria-label={`${label} home`} className="brand" to={to}>
       <span aria-hidden="true" className="brand__mark">
         <svg fill="none" viewBox="0 0 24 24">
           <path
@@ -23,7 +24,7 @@ export function BrandLink({ to }: BrandLinkProps) {
           />
         </svg>
       </span>
-      <span>Event Ticket Booking</span>
+      <span>{label}</span>
     </Link>
   )
 }

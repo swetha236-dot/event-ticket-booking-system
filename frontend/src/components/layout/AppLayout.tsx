@@ -12,11 +12,12 @@ interface NavigationItem {
 
 interface AppLayoutProps {
   variant?: 'customer' | 'admin'
+  theme?: 'default' | 'dark'
 }
 
 const customerNavigation: NavigationItem[] = [
-  { label: 'Discover events', to: '/events', end: true },
-  { label: 'My bookings', to: '/my-bookings' },
+  { label: 'Events', to: '/events', end: true },
+  { label: 'My Bookings', to: '/my-bookings' },
 ]
 
 const adminNavigation: NavigationItem[] = [
@@ -47,7 +48,10 @@ function NavigationLinks({
   ))
 }
 
-export function AppLayout({ variant = 'customer' }: AppLayoutProps) {
+export function AppLayout({
+  variant = 'customer',
+  theme = 'default',
+}: AppLayoutProps) {
   const mobileMenu = useRef<HTMLDetailsElement>(null)
   const navigate = useNavigate()
   const { logout, user } = useAuth()
@@ -60,24 +64,42 @@ export function AppLayout({ variant = 'customer' }: AppLayoutProps) {
   }
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell${theme === 'dark' ? ' app-shell--dark' : ''}`}>
       <a className="skip-link" href="#main-content">
         Skip to main content
       </a>
       <header className="site-header">
         <div className="site-header__inner">
           <BrandLink
+            label={isAdmin ? undefined : 'EVENTBOOK'}
             to={isAdmin ? '/admin/dashboard' : '/events'}
           />
           <nav aria-label={`${navigationLabel} navigation`} className="desktop-nav">
             <NavigationLinks items={navigation} />
           </nav>
-          <div className="desktop-account">
-            <span className="desktop-account__name">{user?.name}</span>
-            <Button onClick={handleSignOut} variant="quiet">
-              Sign out
-            </Button>
-          </div>
+          <details className="account-menu">
+            <summary aria-label="Account menu" className="account-menu__trigger">
+              <span aria-hidden="true" className="account-menu__avatar">
+                {user?.name.charAt(0).toUpperCase()}
+              </span>
+              <span className="desktop-account__name">{user?.name}</span>
+              <svg aria-hidden="true" fill="none" viewBox="0 0 16 16">
+                <path
+                  d="m4 6 4 4 4-4"
+                  stroke="currentColor"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth="1.5"
+                />
+              </svg>
+            </summary>
+            <div className="account-menu__panel">
+              <span className="account-menu__email">{user?.email}</span>
+              <Button onClick={handleSignOut} variant="quiet">
+                Sign out
+              </Button>
+            </div>
+          </details>
           <details className="mobile-menu" ref={mobileMenu}>
             <summary className="mobile-menu__trigger">
               <span>Menu</span>
@@ -118,7 +140,7 @@ export function AppLayout({ variant = 'customer' }: AppLayoutProps) {
       </main>
       <footer className="site-footer">
         <div className="site-footer__inner">
-          <span>Event Ticket Booking</span>
+          <span>EVENTBOOK</span>
           <span>Find a moment worth remembering.</span>
         </div>
       </footer>

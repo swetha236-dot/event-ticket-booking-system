@@ -1,117 +1,222 @@
-import { Link } from 'react-router-dom'
-import { Badge } from '../../../components/ui/Badge'
-import { Card } from '../../../components/ui/Card'
-
-function CalendarArtwork() {
-  return (
-    <svg aria-hidden="true" fill="none" viewBox="0 0 240 190">
-      <path
-        d="M43 32.5A13.5 13.5 0 0 1 56.5 19h127A13.5 13.5 0 0 1 197 32.5v125a13.5 13.5 0 0 1-13.5 13.5h-127A13.5 13.5 0 0 1 43 157.5v-125Z"
-        fill="white"
-        stroke="#ddd9ff"
-        strokeWidth="3"
-      />
-      <path d="M43 58h154" stroke="#ddd9ff" strokeWidth="3" />
-      <path
-        d="M76 17v22m88-22v22"
-        stroke="#5146e5"
-        strokeLinecap="round"
-        strokeWidth="8"
-      />
-      <path
-        d="M69 83h20m18 0h20m18 0h20M69 105h20m18 0h20m18 0h20M69 127h20m18 0h20"
-        stroke="#b9b4f7"
-        strokeLinecap="round"
-        strokeWidth="8"
-      />
-      <path
-        d="m148 127 11 11 22-25"
-        stroke="#5146e5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth="8"
-      />
-      <circle cx="200" cy="34" r="20" fill="#edeaff" />
-      <path
-        d="M200 25v10m0 7h.01"
-        stroke="#5146e5"
-        strokeLinecap="round"
-        strokeWidth="3"
-      />
-    </svg>
-  )
-}
+import { useState, type FormEvent } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { EventCard } from '../components/EventCard'
+import { fetchUpcomingEvents } from '../services/eventApi'
+import { getApiErrorMessage } from '../../../lib/apiErrors'
+import './EventsPage.css'
 
 export function EventsPage() {
+  const [page, setPage] = useState(1)
+  const [searchInput, setSearchInput] = useState('')
+  const [searchTerm, setSearchTerm] = useState('')
+  const {
+    data,
+    error,
+    isError,
+    isFetching,
+    isPending,
+    refetch,
+  } = useQuery({
+    queryKey: ['events', 'upcoming', page],
+    queryFn: () => fetchUpcomingEvents(page),
+  })
+
+  const handleSearch = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    setSearchTerm(searchInput.trim())
+  }
+
+  const normalizedSearch = searchTerm.toLocaleLowerCase()
+  const filteredEvents =
+    data?.events.filter((event) =>
+      [event.title, event.description, event.location].some((value) =>
+        value.toLocaleLowerCase().includes(normalizedSearch),
+      ),
+    ) ?? []
+
   return (
-    <section aria-labelledby="events-title" className="page-section">
-      <p className="eyebrow">MAKE ROOM FOR SOMETHING MEMORABLE</p>
-      <h1 className="page-title" id="events-title">
-        Find something to look forward to.
-      </h1>
-      <p className="page-description">
-        Discover upcoming events, explore the details, and make your next day
-        out one to remember.
+    <section aria-labelledby="events-title" className="events-page">
+      <header className="events-page__intro">
+        <p className="events-page__eyebrow">FIND YOUR NEXT EXPERIENCE</p>
+        <h1 id="events-title">Upcoming Events</h1>
+        <p className="events-page__description">
+          Discover what’s happening and find an event worth looking forward to.
+        </p>
+      </header>
+
+      <form className="events-search" onSubmit={handleSearch} role="search">
+        <label className="events-search__field">
+          <span className="sr-only">Search events on this page</span>
+          <svg aria-hidden="true" fill="none" viewBox="0 0 20 20">
+            <circle
+              cx="8.75"
+              cy="8.75"
+              r="5.75"
+              stroke="currentColor"
+              strokeWidth="1.6"
+            />
+            <path
+              d="m13 13 4 4"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeWidth="1.6"
+            />
+          </svg>
+          <input
+            aria-describedby="events-search-hint"
+            onChange={(event) => setSearchInput(event.target.value)}
+            placeholder="Search events, venues, or descriptions"
+            type="search"
+            value={searchInput}
+          />
+        </label>
+        <button className="events-search__submit" type="submit">
+          Search
+        </button>
+      </form>
+      <p className="events-search__hint" id="events-search-hint">
+        Search matches events on this page only.
       </p>
 
-      <Card className="discovery-hero">
-        <div className="discovery-hero__copy">
-          <Badge tone="neutral">Your next experience starts here</Badge>
-          <h2 className="discovery-hero__title">
-            Good plans start with a great event.
-          </h2>
-          <p className="discovery-hero__text">
-            Browse upcoming events and find the one that feels right for you.
-          </p>
-          <a className="button button--primary" href="#upcoming-events">
-            Explore upcoming events
-            <span aria-hidden="true">→</span>
-          </a>
-        </div>
-        <div className="discovery-hero__art">
-          <CalendarArtwork />
-        </div>
-      </Card>
-
-      <section
-        aria-labelledby="upcoming-events"
-        className="content-section"
-      >
-        <div className="section-heading">
+      <section aria-labelledby="events-results-title" className="events-results">
+        <div className="events-results__heading">
           <div>
-            <h2 id="upcoming-events">Upcoming events</h2>
-            <p>Find an experience to add to your calendar.</p>
-          </div>
-        </div>
-        <Card className="empty-state">
-          <div>
-            <span aria-hidden="true" className="empty-state__icon">
-              <svg fill="none" viewBox="0 0 24 24">
-                <path
-                  d="M7 3.75v3m10-3v3M4.75 9.25h14.5m-13-4h11.5a1.5 1.5 0 0 1 1.5 1.5v11.5a1.5 1.5 0 0 1-1.5 1.5H6.25a1.5 1.5 0 0 1-1.5-1.5V6.75a1.5 1.5 0 0 1 1.5-1.5Z"
-                  stroke="currentColor"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="1.6"
-                />
-                <path
-                  d="M8 13h3m2 0h3m-8 3h3"
-                  stroke="currentColor"
-                  strokeLinecap="round"
-                  strokeWidth="1.6"
-                />
-              </svg>
-            </span>
-            <h3>Event discovery is coming next</h3>
+            <h2 id="events-results-title">Explore events</h2>
             <p>
-              This space is ready for upcoming events from the booking service.
-              No sample events are shown.
+              {data
+                ? `${data.pagination.total} upcoming ${data.pagination.total === 1 ? 'event' : 'events'}`
+                : 'Browse upcoming experiences'}
             </p>
-            <Link className="button button--secondary mt-5" to="/my-bookings">
-              View my bookings
-            </Link>
           </div>
-        </Card>
+          {data && data.pagination.totalPages > 1 && (
+            <div
+              aria-label="Event page controls"
+              className="events-pagination"
+              role="group"
+            >
+              <button
+                aria-label="Previous events page"
+                className="events-pagination__arrow"
+                disabled={page <= 1 || isFetching}
+                onClick={() => setPage((current) => Math.max(1, current - 1))}
+                type="button"
+              >
+                <span aria-hidden="true">←</span>
+                <span className="sr-only">Previous</span>
+              </button>
+              <span aria-live="polite" className="events-pagination__count">
+                Page {data.pagination.page} of {data.pagination.totalPages}
+              </span>
+              <button
+                aria-label="Next events page"
+                className="events-pagination__arrow"
+                disabled={
+                  page >= data.pagination.totalPages || isFetching
+                }
+                onClick={() =>
+                  setPage((current) =>
+                    Math.min(data.pagination.totalPages, current + 1),
+                  )
+                }
+                type="button"
+              >
+                <span aria-hidden="true">→</span>
+                <span className="sr-only">Next</span>
+              </button>
+            </div>
+          )}
+        </div>
+
+        {isPending && (
+          <div aria-live="polite" className="events-state" role="status">
+            <span aria-hidden="true" className="events-state__spinner" />
+            <p>Loading upcoming events…</p>
+          </div>
+        )}
+
+        {isError && (
+          <div className="events-state events-state--error" role="alert">
+            <span aria-hidden="true" className="events-state__symbol">
+              !
+            </span>
+            <h3>Events couldn’t be loaded</h3>
+            <p>
+              {getApiErrorMessage(
+                error,
+                'Something went wrong while loading events. Please try again.',
+              )}
+            </p>
+            <button
+              className="events-state__retry"
+              onClick={() => void refetch()}
+              type="button"
+            >
+              Try again
+            </button>
+          </div>
+        )}
+
+        {!isPending && !isError && data?.events.length === 0 && (
+          <div className="events-state">
+            <span aria-hidden="true" className="events-state__symbol">
+              ◷
+            </span>
+            <h3>No upcoming events yet</h3>
+            <p>Check back soon to see what’s coming up.</p>
+          </div>
+        )}
+
+        {!isPending && !isError && data && data.events.length > 0 && (
+          filteredEvents.length > 0 ? (
+            <div aria-live="polite" className="events-grid">
+              {filteredEvents.map((event) => (
+                <EventCard event={event} key={event.id} />
+              ))}
+            </div>
+          ) : (
+            <div className="events-state">
+              <span aria-hidden="true" className="events-state__symbol">
+                ⌕
+              </span>
+              <h3>No matching events on this page</h3>
+              <p>
+                Try another search, or move to a different results page.
+              </p>
+            </div>
+          )
+        )}
+
+        {data && (
+          <nav aria-label="Event pages" className="events-pagination events-pagination--bottom">
+            <button
+              aria-label="Previous events page"
+              className="events-pagination__button"
+              disabled={page <= 1 || isFetching}
+              onClick={() => setPage((current) => Math.max(1, current - 1))}
+              type="button"
+            >
+              Previous
+            </button>
+            <span aria-live="polite" className="events-pagination__count">
+              Page {data.pagination.page} of {data.pagination.totalPages}
+            </span>
+            <button
+              aria-label="Next events page"
+              className="events-pagination__button"
+              disabled={
+                page >= data.pagination.totalPages || isFetching
+              }
+              onClick={() =>
+                setPage((current) =>
+                  Math.min(data.pagination.totalPages, current + 1),
+                )
+              }
+              type="button"
+            >
+              Next
+            </button>
+          </nav>
+        )}
       </section>
     </section>
   )
