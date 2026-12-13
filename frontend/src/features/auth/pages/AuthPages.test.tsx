@@ -81,6 +81,29 @@ describe('LoginPage', () => {
     expect(authContext.login).not.toHaveBeenCalled()
   })
 
+  it('trims the email before submitting login credentials', async () => {
+    const user = userEvent.setup()
+    vi.mocked(authContext.login).mockResolvedValue(customer)
+    renderAuthPages('/login')
+
+    await user.type(
+      screen.getByLabelText('Email address'),
+      '  Taylor@Example.com  ',
+    )
+    await user.type(screen.getByLabelText('Password'), 'securepass')
+    await user.click(screen.getByRole('button', { name: 'Sign in' }))
+
+    await waitFor(() => {
+      expect(authContext.login).toHaveBeenCalledWith(
+        {
+          email: 'Taylor@Example.com',
+          password: 'securepass',
+        },
+        expect.any(Object),
+      )
+    })
+  })
+
   it('provides an accessible password visibility toggle', async () => {
     const user = userEvent.setup()
     renderAuthPages('/login')
@@ -167,5 +190,8 @@ describe('RegisterPage', () => {
     expect(
       await screen.findByRole('status'),
     ).toHaveTextContent('Your account is ready. Sign in to continue.')
+    expect(await screen.findByLabelText('Email address')).toHaveValue(
+      customer.email,
+    )
   })
 })

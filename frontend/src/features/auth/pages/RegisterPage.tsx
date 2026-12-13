@@ -40,10 +40,15 @@ export function RegisterPage() {
     setFormError(null)
 
     try {
-      await mutation.mutateAsync(toRegistrationDetails(values))
+      const registeredUser = await mutation.mutateAsync(
+        toRegistrationDetails(values),
+      )
       navigate('/login', {
         replace: true,
-        state: { registrationSuccess: true },
+        state: {
+          registrationSuccess: true,
+          registeredEmail: registeredUser.email,
+        },
       })
     } catch (error) {
       setFormError(

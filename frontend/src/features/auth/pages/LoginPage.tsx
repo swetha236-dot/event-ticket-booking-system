@@ -16,6 +16,7 @@ import {
 
 interface LoginLocationState {
   registrationSuccess?: boolean
+  registeredEmail?: string
 }
 
 function wasJustRegistered(state: unknown): boolean {
@@ -27,14 +28,23 @@ function wasJustRegistered(state: unknown): boolean {
   )
 }
 
+function getRegisteredEmail(state: unknown): string {
+  if (!wasJustRegistered(state)) {
+    return ''
+  }
+
+  const email = (state as LoginLocationState).registeredEmail
+  return typeof email === 'string' ? email : ''
+}
+
 export function LoginPage() {
   const { login } = useAuth()
   const location = useLocation()
   const mutation = useMutation({ mutationFn: login })
-  const [values, setValues] = useState<LoginFormValues>({
-    email: '',
+  const [values, setValues] = useState<LoginFormValues>(() => ({
+    email: getRegisteredEmail(location.state),
     password: '',
-  })
+  }))
   const [fieldErrors, setFieldErrors] = useState<
     FormErrors<LoginFormValues>
   >({})
