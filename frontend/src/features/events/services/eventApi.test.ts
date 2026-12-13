@@ -11,14 +11,18 @@ import {
 } from '../types/event'
 import {
   createEvent,
+  cancelEvent,
   fetchEventById,
   fetchUpcomingEvents,
+  updateEvent,
 } from './eventApi'
 
 vi.mock('../../../lib/apiClient', () => ({
   apiClient: {
+    delete: vi.fn(),
     get: vi.fn(),
     post: vi.fn(),
+    put: vi.fn(),
   },
 }))
 
@@ -77,6 +81,92 @@ describe('createEvent', () => {
 
     await expect(createEvent(createEventInput)).rejects.toThrow(
       'The event service returned an invalid response.',
+    )
+  })
+})
+
+describe('updateEvent', () => {
+  it('sends the editable event fields to the admin update endpoint', async () => {
+    const data: EventDetailsEnvelope = {
+      success: true,
+      data: { event: createdEvent },
+    }
+    const apiResponse: AxiosResponse<EventDetailsEnvelope> = {
+      config: { headers: new AxiosHeaders() },
+      data,
+      headers: new AxiosHeaders(),
+      status: 200,
+      statusText: 'OK',
+    }
+    vi.mocked(apiClient.put).mockResolvedValue(apiResponse)
+
+    await expect(updateEvent(createdEvent.id, createEventInput)).resolves.toEqual(
+      createdEvent,
+    )
+    expect(apiClient.put).toHaveBeenCalledWith(
+      `/events/${createdEvent.id}`,
+      createEventInput,
+    )
+  })
+
+  it('rejects malformed update response data', async () => {
+    const apiResponse: AxiosResponse<unknown> = {
+      config: { headers: new AxiosHeaders() },
+      data: { success: true, data: { event: { id: createdEvent.id } } },
+      headers: new AxiosHeaders(),
+      status: 200,
+      statusText: 'OK',
+    }
+    vi.mocked(apiClient.put).mockResolvedValue(apiResponse)
+
+    await expect(updateEvent(createdEvent.id, createEventInput)).rejects.toThrow(
+      'The event service returned an invalid response.',
+    )
+  })
+})
+
+describe('cancelEvent', () => {
+  it('uses the soft-cancellation endpoint and requires cancelled status', async () => {
+    const cancelledEvent: PublicEvent = {
+      ...createdEvent,
+      status: 'cancelled',
+      updatedAt: '2035-09-11T12:00:00.000Z',
+    }
+    const data: EventDetailsEnvelope = {
+      success: true,
+      data: { event: cancelledEvent },
+    }
+    const apiResponse: AxiosResponse<EventDetailsEnvelope> = {
+      config: { headers: new AxiosHeaders() },
+      data,
+      headers: new AxiosHeaders(),
+      status: 200,
+      statusText: 'OK',
+    }
+    vi.mocked(apiClient.delete).mockResolvedValue(apiResponse)
+
+    await expect(cancelEvent(createdEvent.id)).resolves.toEqual(cancelledEvent)
+    expect(apiClient.delete).toHaveBeenCalledWith(
+      `/events/${createdEvent.id}`,
+    )
+  })
+
+  it('does not report cancellation if the server response is not cancelled', async () => {
+    const data: EventDetailsEnvelope = {
+      success: true,
+      data: { event: createdEvent },
+    }
+    const apiResponse: AxiosResponse<EventDetailsEnvelope> = {
+      config: { headers: new AxiosHeaders() },
+      data,
+      headers: new AxiosHeaders(),
+      status: 200,
+      statusText: 'OK',
+    }
+    vi.mocked(apiClient.delete).mockResolvedValue(apiResponse)
+
+    await expect(cancelEvent(createdEvent.id)).rejects.toThrow(
+      'The event service returned an invalid cancellation response.',
     )
   })
 })

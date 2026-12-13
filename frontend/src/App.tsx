@@ -6,6 +6,7 @@ import { MyBookingsPage } from './features/bookings/pages/MyBookingsPage'
 import { TicketBookingPage } from './features/bookings/pages/TicketBookingPage'
 import { AdminDashboardPage } from './features/admin/pages/AdminDashboardPage'
 import { CreateEventPage } from './features/admin/pages/CreateEventPage'
+import { ManageEventsPage } from './features/admin/pages/ManageEventsPage'
 import { LoginPage } from './features/auth/pages/LoginPage'
 import { RegisterPage } from './features/auth/pages/RegisterPage'
 import {
@@ -75,12 +76,7 @@ function App() {
             />
             <Route
               path="/admin/events"
-              element={
-                <AdminPlaceholderPage
-                  message="Event listing and management controls will be implemented in a separate milestone. The backend supports admin-only event creation, updates, and soft cancellation."
-                  title="Manage Events"
-                />
-              }
+              element={<ManageEventsPage />}
             />
             <Route
               path="/admin/events/create"
