@@ -8,6 +8,17 @@ export interface CreateEventFormValues {
   location: string
   ticketPrice: string
   totalSeats: string
+  category?: import('../../events/types/event').EventCategory
+  city?: string
+  state?: string
+  coverImage?: string
+  eventType?: 'real' | 'sample'
+  dateStatus?: 'confirmed' | 'tentative'
+  sourceUrl?: string
+  sourceName?: string
+  verifiedAt?: string
+  featured?: boolean
+  published?: boolean
 }
 
 export type CreateEventFormErrors = Partial<
@@ -95,6 +106,20 @@ export function prepareCreateEventInput(
     errors.totalSeats = 'Total seats must be a positive whole number.'
   }
 
+  if (values.eventType === 'real') {
+    if (!values.sourceName?.trim()) {
+      errors.sourceName = 'Enter the official source name.'
+    }
+    if (!values.sourceUrl?.trim()) {
+      errors.sourceUrl = 'Enter the official source URL.'
+    } else if (!/^https?:\/\//i.test(values.sourceUrl.trim())) {
+      errors.sourceUrl = 'Source URL must start with http:// or https://.'
+    }
+    if (!values.verifiedAt?.trim()) {
+      errors.verifiedAt = 'Choose the verification date.'
+    }
+  }
+
   if (Object.keys(errors).length > 0 || !eventDate) {
     return { errors }
   }
@@ -108,6 +133,29 @@ export function prepareCreateEventInput(
       location,
       ticketPrice,
       totalSeats,
+      ...(values.category ? { category: values.category } : {}),
+      ...(values.city?.trim() ? { city: values.city.trim() } : {}),
+      ...(values.state?.trim() ? { state: values.state.trim() } : {}),
+      ...(values.coverImage?.trim()
+        ? { coverImage: values.coverImage.trim() }
+        : {}),
+      ...(values.eventType ? { eventType: values.eventType } : {}),
+      ...(values.dateStatus ? { dateStatus: values.dateStatus } : {}),
+      ...(values.sourceUrl?.trim()
+        ? { sourceUrl: values.sourceUrl.trim() }
+        : {}),
+      ...(values.sourceName?.trim()
+        ? { sourceName: values.sourceName.trim() }
+        : {}),
+      ...(values.verifiedAt?.trim()
+        ? { verifiedAt: values.verifiedAt.trim() }
+        : {}),
+      ...(typeof values.featured === 'boolean'
+        ? { featured: values.featured }
+        : {}),
+      ...(typeof values.published === 'boolean'
+        ? { published: values.published }
+        : {}),
     },
   }
 }

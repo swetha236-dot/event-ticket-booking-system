@@ -15,6 +15,7 @@ import {
   cancelEvent,
   fetchEventById,
   fetchUpcomingEvents,
+  setEventPublished,
   updateEvent,
 } from '../../events/services/eventApi'
 import {
@@ -529,6 +530,32 @@ export function ManageEventsPage() {
     },
   })
 
+  const publishMutation = useMutation({
+    mutationFn: ({
+      eventId,
+      published,
+    }: {
+      eventId: string
+      published: boolean
+    }) => setEventPublished(eventId, published),
+    retry: false,
+    onSuccess: (event) => {
+      setActionError(null)
+      setNotice(
+        `"${event.title}" is now ${event.published ? 'published' : 'unpublished'}.`,
+      )
+      void queryClient.invalidateQueries({ queryKey: ['events'] })
+    },
+    onError: (error) => {
+      setActionError(
+        getApiErrorMessage(
+          error,
+          'The event publication status could not be changed.',
+        ),
+      )
+    },
+  })
+
   const events = eventsQuery.data?.events ?? []
   const pagination = eventsQuery.data?.pagination
 
@@ -716,6 +743,9 @@ export function ManageEventsPage() {
                         <Badge tone={event.status === 'upcoming' ? 'success' : 'neutral'}>
                           {event.status === 'upcoming' ? 'Upcoming' : 'Cancelled'}
                         </Badge>
+                        <Badge tone={event.published ? 'success' : 'neutral'}>
+                          {event.published ? 'Published' : 'Unpublished'}
+                        </Badge>
                       </div>
 
                       <dl className="manage-event-card__facts">
@@ -756,6 +786,23 @@ export function ManageEventsPage() {
                       >
                         View details
                       </Link>
+                      <Button
+                        disabled={publishMutation.isPending}
+                        onClick={() =>
+                          publishMutation.mutate({
+                            eventId: event.id,
+                            published: !event.published,
+                          })
+                        }
+                        variant="secondary"
+                      >
+                        {publishMutation.isPending &&
+                        publishMutation.variables?.eventId === event.id
+                          ? 'Saving…'
+                          : event.published
+                            ? 'Unpublish'
+                            : 'Publish'}
+                      </Button>
                       <Button
                         disabled={cancelMutation.isPending}
                         onClick={() => {

@@ -33,6 +33,17 @@ const formFields: readonly (keyof CreateEventFormValues)[] = [
   'location',
   'ticketPrice',
   'totalSeats',
+  'category',
+  'city',
+  'state',
+  'coverImage',
+  'eventType',
+  'dateStatus',
+  'sourceUrl',
+  'sourceName',
+  'verifiedAt',
+  'featured',
+  'published',
 ]
 
 function isCreateEventField(
@@ -380,6 +391,146 @@ export function CreateEventPage() {
                   <span className="create-event-field__error" id="location-error">
                     {fieldErrors.location}
                   </span>
+                )}
+              </div>
+
+              <div className="create-event-field">
+                <label htmlFor="event-category">Category</label>
+                <select
+                  id="event-category"
+                  name="category"
+                  onChange={(event) =>
+                    updateValue('category', event.target.value)
+                  }
+                  value={values.category ?? 'community'}
+                >
+                  {['music','festivals','technology','workshops','sports','art','food','business','education','comedy','travel','community'].map((category) => (
+                    <option key={category} value={category}>{category}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="create-event-field">
+                <label htmlFor="event-city">City</label>
+                <input
+                  id="event-city"
+                  name="city"
+                  onChange={(event) => updateValue('city', event.target.value)}
+                  placeholder="e.g. Bengaluru"
+                  type="text"
+                  value={values.city ?? ''}
+                />
+              </div>
+
+              <div className="create-event-field">
+                <label htmlFor="event-state">State</label>
+                <input
+                  id="event-state"
+                  name="state"
+                  onChange={(event) => updateValue('state', event.target.value)}
+                  placeholder="e.g. Karnataka"
+                  type="text"
+                  value={values.state ?? ''}
+                />
+              </div>
+
+              <div className="create-event-field">
+                <label htmlFor="event-type">Event classification</label>
+                <select
+                  id="event-type"
+                  name="eventType"
+                  onChange={(event) =>
+                    updateValue('eventType', event.target.value)
+                  }
+                  value={values.eventType ?? 'sample'}
+                >
+                  <option value="sample">Demo / sample event</option>
+                  <option value="real">Verified real event</option>
+                </select>
+              </div>
+
+              <div className="create-event-field">
+                <label htmlFor="event-date-status">Date status</label>
+                <select
+                  id="event-date-status"
+                  name="dateStatus"
+                  onChange={(event) =>
+                    updateValue('dateStatus', event.target.value)
+                  }
+                  value={values.dateStatus ?? 'confirmed'}
+                >
+                  <option value="confirmed">Confirmed</option>
+                  <option value="tentative">Tentative</option>
+                </select>
+              </div>
+
+              {values.eventType === 'real' && (
+                <>
+                  <div className="create-event-field create-event-field--wide">
+                    <label htmlFor="event-source-name">Source name</label>
+                    <input
+                      id="event-source-name"
+                      name="sourceName"
+                      onChange={(event) =>
+                        updateValue('sourceName', event.target.value)
+                      }
+                      placeholder="Official organiser or tourism authority"
+                      type="text"
+                      value={values.sourceName ?? ''}
+                    />
+                  </div>
+                  <div className="create-event-field create-event-field--wide">
+                    <label htmlFor="event-source-url">Official source URL</label>
+                    <input
+                      id="event-source-url"
+                      name="sourceUrl"
+                      onChange={(event) =>
+                        updateValue('sourceUrl', event.target.value)
+                      }
+                      placeholder="https://..."
+                      type="url"
+                      value={values.sourceUrl ?? ''}
+                    />
+                  </div>
+                  <div className="create-event-field">
+                    <label htmlFor="event-verified-at">Date details verified</label>
+                    <input
+                      id="event-verified-at"
+                      name="verifiedAt"
+                      onChange={(event) =>
+                        updateValue('verifiedAt', event.target.value)
+                      }
+                      type="date"
+                      value={values.verifiedAt ?? ''}
+                    />
+                  </div>
+                </>
+              )}
+
+              <div className="create-event-field create-event-field--wide">
+                <label htmlFor="event-cover">Cover image URL or local artwork path</label>
+                <input
+                  id="event-cover"
+                  name="coverImage"
+                  onChange={(event) =>
+                    updateValue('coverImage', event.target.value)
+                  }
+                  placeholder="/event-art/technology.svg"
+                  type="text"
+                  value={values.coverImage ?? ''}
+                />
+                <span className="create-event-field__hint">
+                  Prefer a local illustration or an HTTPS image URL.
+                </span>
+                {values.coverImage && (
+                  <img
+                    alt="Selected event cover preview"
+                    className="create-event-form__preview"
+                    onError={(event) => {
+                      event.currentTarget.src = `/event-art/${values.category ?? 'community'}.svg`
+                    }}
+                    src={values.coverImage}
+                  />
                 )}
               </div>
             </div>
