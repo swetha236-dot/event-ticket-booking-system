@@ -1,0 +1,182 @@
+.event-card {
+  overflow: hidden;
+  border-color: #263650;
+  background: #121d31;
+  box-shadow: 0 12px 30px rgb(3 9 23 / 18%);
+  transition:
+    transform 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.event-card:hover {
+  transform: translateY(-3px);
+  border-color: rgb(139 115 255 / 62%);
+  box-shadow: 0 18px 38px rgb(3 9 23 / 32%);
+}
+
+.event-card__visual {
+  position: relative;
+  display: grid;
+  min-height: 9.5rem;
+  place-items: center;
+  overflow: hidden;
+  color: #a9a0ff;
+  background:
+    radial-gradient(ellipse at 68% 28%, rgb(44 213 236 / 16%), transparent 35%),
+    radial-gradient(ellipse at 27% 82%, rgb(126 93 255 / 33%), transparent 46%),
+    linear-gradient(135deg, #1a2a46, #222044 58%, #112d42);
+}
+
+.event-card__visual::before {
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(rgb(210 220 255 / 5%) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(210 220 255 / 5%) 1px, transparent 1px);
+  background-size: 24px 24px;
+  content: "";
+  mask-image: linear-gradient(to bottom, transparent, black);
+}
+
+.event-card__visual-label {
+  position: absolute;
+  top: 1rem;
+  left: 1.1rem;
+  color: rgb(229 231 255 / 74%);
+  font-size: 0.62rem;
+  font-weight: 750;
+  letter-spacing: 0.18em;
+}
+
+.event-card__visual-orbit {
+  position: absolute;
+  border: 1px solid rgb(170 160 255 / 17%);
+  border-radius: 50%;
+}
+
+.event-card__visual-orbit--one {
+  width: 10rem;
+  height: 10rem;
+}
+
+.event-card__visual-orbit--two {
+  width: 13rem;
+  height: 13rem;
+}
+
+.event-card__ticket {
+  position: relative;
+  z-index: 1;
+  width: 4.5rem;
+  filter: drop-shadow(0 10px 24px rgb(14 209 235 / 19%));
+}
+
+.event-card__body {
+  display: flex;
+  min-height: 21rem;
+  flex-direction: column;
+  padding: 1.25rem;
+}
+
+.event-card__heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.65rem;
+}
+
+.event-card__title {
+  margin: 0;
+  color: #f3f5ff;
+  font-size: 1.1rem;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.35;
+}
+
+.event-card__heading .badge {
+  flex: 0 0 auto;
+  color: #b6f4ff;
+  background: rgb(48 194 218 / 13%);
+}
+
+.event-card__description {
+  display: -webkit-box;
+  min-height: 3.85rem;
+  overflow: hidden;
+  margin: 0.7rem 0 1rem;
+  color: #a4b0c5;
+  font-size: 0.85rem;
+  line-height: 1.55;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.event-card__details {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0.95rem 0;
+  border-top: 1px solid #263650;
+  border-bottom: 1px solid #263650;
+}
+
+.event-card__detail {
+  display: grid;
+  grid-template-columns: 1.2rem minmax(0, 1fr);
+  align-items: start;
+  gap: 0.65rem;
+  color: #d7deee;
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.event-card__detail dt,
+.event-card__detail dd {
+  margin: 0;
+}
+
+.event-card__detail dt svg {
+  display: block;
+  width: 1.1rem;
+  height: 1.1rem;
+  color: #39d6ed;
+}
+
+.event-card__detail dd {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.55rem;
+}
+
+.event-card__detail-secondary {
+  color: #8d9ab1;
+}
+
+.event-card__detail--seats dd {
+  color: #75e3ef;
+  font-weight: 650;
+}
+
+.event-card__action {
+  width: 100%;
+  justify-content: space-between;
+  margin-top: auto;
+}
+
+@media (max-width: 600px) {
+  .event-card__body {
+    min-height: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .event-card {
+    transition: none;
+  }
+
+  .event-card:hover {
+    transform: none;
+  }
+}
