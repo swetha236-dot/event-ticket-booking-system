@@ -1,5 +1,6 @@
 import { useRef } from 'react'
-import { Link, NavLink, Outlet } from 'react-router-dom'
+import { NavLink, Outlet } from 'react-router-dom'
+import { BrandLink } from './BrandLink'
 
 interface NavigationItem {
   label: string
@@ -44,32 +45,6 @@ function NavigationLinks({
   ))
 }
 
-function Brand({ variant }: AppLayoutProps) {
-  const home = variant === 'admin' ? '/admin/dashboard' : '/events'
-
-  return (
-    <Link aria-label="Event Ticket Booking home" className="brand" to={home}>
-      <span aria-hidden="true" className="brand__mark">
-        <svg fill="none" viewBox="0 0 24 24">
-          <path
-            d="M4 8.25A2.25 2.25 0 0 0 6.25 6h11.5A2.25 2.25 0 0 0 20 8.25v1.5a2.25 2.25 0 0 0 0 4.5v1.5A2.25 2.25 0 0 0 17.75 18h-11.5A2.25 2.25 0 0 0 4 15.75v-1.5a2.25 2.25 0 0 0 0-4.5v-1.5Z"
-            stroke="currentColor"
-            strokeLinejoin="round"
-            strokeWidth="1.7"
-          />
-          <path
-            d="M12 8.25v1.5m0 2.25v1.5m0 2.25v.25"
-            stroke="currentColor"
-            strokeLinecap="round"
-            strokeWidth="1.7"
-          />
-        </svg>
-      </span>
-      <span>Event Ticket Booking</span>
-    </Link>
-  )
-}
-
 export function AppLayout({ variant = 'customer' }: AppLayoutProps) {
   const mobileMenu = useRef<HTMLDetailsElement>(null)
   const isAdmin = variant === 'admin'
@@ -83,7 +58,9 @@ export function AppLayout({ variant = 'customer' }: AppLayoutProps) {
       </a>
       <header className="site-header">
         <div className="site-header__inner">
-          <Brand variant={variant} />
+          <BrandLink
+            to={isAdmin ? '/admin/dashboard' : '/events'}
+          />
           <nav aria-label={`${navigationLabel} navigation`} className="desktop-nav">
             <NavigationLinks items={navigation} />
           </nav>
