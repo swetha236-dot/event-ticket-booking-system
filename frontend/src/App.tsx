@@ -1,28 +1,33 @@
-import { Link } from 'react-router-dom'
+import { Link, Navigate, Route, Routes } from 'react-router-dom'
+import { AppLayout } from './components/layout/AppLayout'
+import { EventsPage } from './features/events/pages/EventsPage'
+import { MyBookingsPage } from './features/bookings/pages/MyBookingsPage'
+
+function NotFoundPage() {
+  return (
+    <section className="page-section">
+      <p className="eyebrow">PAGE NOT FOUND</p>
+      <h1 className="page-title">We could not find that page.</h1>
+      <p className="page-description">
+        Check the address, or return to upcoming events.
+      </p>
+      <Link className="button button--primary mt-6" to="/events">
+        Browse events
+      </Link>
+    </section>
+  )
+}
 
 function App() {
   return (
-    <main className="min-h-screen bg-slate-50 px-6 py-8 text-slate-900">
-      <header className="mx-auto flex max-w-6xl items-center justify-between">
-        <Link className="text-lg font-semibold tracking-tight" to="/">
-          Event Ticket Booking
-        </Link>
-        <span className="text-sm text-slate-500">Frontend foundation</span>
-      </header>
-
-      <section className="mx-auto max-w-6xl py-24 sm:py-32">
-        <p className="mb-3 text-sm font-medium uppercase tracking-[0.16em] text-indigo-700">
-          Project setup
-        </p>
-        <h1 className="max-w-2xl text-4xl font-semibold tracking-tight sm:text-5xl">
-          A better way to find your next event.
-        </h1>
-        <p className="mt-5 max-w-xl text-lg leading-8 text-slate-600">
-          The frontend foundation is ready. Event discovery, booking, and
-          administration will be added in the next implementation milestones.
-        </p>
-      </section>
-    </main>
+    <Routes>
+      <Route path="/" element={<Navigate to="/events" replace />} />
+      <Route element={<AppLayout />}>
+        <Route path="/events" element={<EventsPage />} />
+        <Route path="/my-bookings" element={<MyBookingsPage />} />
+      </Route>
+      <Route path="*" element={<NotFoundPage />} />
+    </Routes>
   )
 }
 
