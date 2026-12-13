@@ -2,7 +2,8 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { FavoritesProvider } from '../context/FavoritesProvider'
 import { fetchUpcomingEvents } from '../services/eventApi'
 import type { PublicEvent, UpcomingEventsPage } from '../types/event'
 import { EventsPage } from './EventsPage'
@@ -51,21 +52,26 @@ function eventsPage(
   }
 }
 
-function renderEventsPage() {
+function renderEventsPage(path = '/events', historyEntries?: string[]) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   })
 
   return render(
     <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={['/events']}>
-        <Routes>
-          <Route element={<EventsPage />} path="/events" />
-          <Route
-            element={<p>Event details destination</p>}
-            path="/events/:eventId"
-          />
-        </Routes>
+      <MemoryRouter
+        initialEntries={historyEntries ?? [path]}
+        initialIndex={historyEntries ? historyEntries.length - 1 : 0}
+      >
+        <FavoritesProvider>
+          <Routes>
+            <Route element={<EventsPage />} path="/events" />
+            <Route
+              element={<p>Event details destination</p>}
+              path="/events/:eventId"
+            />
+          </Routes>
+        </FavoritesProvider>
       </MemoryRouter>
     </QueryClientProvider>,
   )
@@ -74,6 +80,10 @@ function renderEventsPage() {
 afterEach(() => {
   cleanup()
   vi.clearAllMocks()
+})
+
+beforeEach(() => {
+  window.localStorage.clear()
 })
 
 describe('EventsPage', () => {
@@ -123,11 +133,64 @@ describe('EventsPage', () => {
   })
 
   it('shows an empty state when the API returns no events', async () => {
-    vi.mocked(fetchUpcomingEvents).mockResolvedValue(eventsPage([]))
+    vi.mocked(fetchUpcomingEvents).mockResolvedValue(eventsPage([], 1, 0, 0))
     renderEventsPage()
 
     expect(
       await screen.findByRole('heading', { name: 'No upcoming events yet' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole('navigation', { name: 'Event pages' }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('preserves saved events when removing the search filter chip', async () => {
+    const user = userEvent.setup()
+    window.localStorage.setItem(
+      'eventbook.saved-event-ids',
+      JSON.stringify([firstEvent.id]),
+    )
+    vi.mocked(fetchUpcomingEvents).mockResolvedValue(
+      eventsPage([firstEvent, secondEvent]),
+    )
+    renderEventsPage('/events?saved=1&q=music')
+
+    await screen.findByText('Indie Music Night')
+    await user.click(
+      screen.getByRole('button', { name: 'Remove filter Search: music' }),
+    )
+
+    expect(screen.getByRole('checkbox', { name: /Saved events/ })).toBeChecked()
+    expect(
+      screen.getByRole('button', { name: 'Remove filter Saved events' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('searchbox', { name: 'Search events on this page' }),
+    ).toHaveValue('')
+  })
+
+  it('preserves the search when removing the saved-events filter chip', async () => {
+    const user = userEvent.setup()
+    window.localStorage.setItem(
+    'eventbook.saved-event-ids',
+    JSON.stringify([firstEvent.id]),
+    )
+    vi.mocked(fetchUpcomingEvents).mockResolvedValue(
+    eventsPage([firstEvent, secondEvent]),
+    )
+    renderEventsPage('/events?saved=1&q=local')
+
+    await screen.findByText('Indie Music Night')
+    await user.click(
+    screen.getByRole('button', { name: 'Remove filter Saved events' }),
+    )
+
+    expect(screen.getByRole('checkbox', { name: /Saved events/ })).not.toBeChecked()
+    expect(
+    screen.getByRole('searchbox', { name: 'Search events on this page' }),
+    ).toHaveValue('local')
+    expect(
+    screen.getByRole('button', { name: 'Remove filter Search: local' }),
     ).toBeInTheDocument()
   })
 
@@ -148,6 +211,23 @@ describe('EventsPage', () => {
     expect(screen.getByText('Contemporary Dance')).toBeInTheDocument()
     expect(screen.queryByText('Indie Music Night')).not.toBeInTheDocument()
     expect(fetchUpcomingEvents).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows only locally saved events when opened from the saved events link', async () => {
+    window.localStorage.setItem(
+      'eventbook.saved-event-ids',
+      JSON.stringify([secondEvent.id]),
+    )
+    vi.mocked(fetchUpcomingEvents).mockResolvedValue(
+      eventsPage([firstEvent, secondEvent]),
+    )
+    renderEventsPage('/events?saved=1')
+
+    expect(await screen.findByText('Contemporary Dance')).toBeInTheDocument()
+    expect(screen.queryByText('Indie Music Night')).not.toBeInTheDocument()
+    expect(
+      screen.getByRole('checkbox', { name: /Saved events/ }),
+    ).toBeChecked()
   })
 
   it('navigates to the selected event details route', async () => {

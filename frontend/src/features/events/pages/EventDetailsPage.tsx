@@ -278,6 +278,10 @@ export function EventDetailsPage() {
           </p>
           <dl className="ticket-availability__counts">
             <div>
+              <dt>Ticket price</dt>
+              <dd>{event.ticketPrice === 0 ? 'Free' : event.ticketPrice}</dd>
+            </div>
+            <div>
               <dt>Total seats</dt>
               <dd>{event.totalSeats}</dd>
             </div>

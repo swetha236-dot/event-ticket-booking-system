@@ -8,6 +8,38 @@
   margin-bottom: clamp(1.75rem, 4vw, 2.6rem);
 }
 
+.my-bookings-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: -1rem 0 1.4rem;
+}
+
+.my-bookings-filters button {
+  min-height: 2.4rem;
+  padding: 0 0.85rem;
+  border: 1px solid rgb(148 163 184 / 22%);
+  border-radius: 999px;
+  color: #b6c1d5;
+  background: #131c30;
+  cursor: pointer;
+  font-size: 0.76rem;
+  font-weight: 650;
+}
+
+.my-bookings-filters button[aria-pressed="true"] {
+  border-color: rgb(167 139 250 / 42%);
+  color: #e6deff;
+  background: rgb(109 93 252 / 18%);
+}
+
+.my-bookings-filters > span {
+  margin-left: auto;
+  color: #8795ad;
+  font-size: 0.72rem;
+}
+
 .my-bookings-page__eyebrow,
 .my-booking-card__eyebrow,
 .my-bookings-dialog__eyebrow {
@@ -150,7 +182,7 @@
 }
 
 .my-booking-card__booking-facts {
-  grid-template-columns: minmax(10rem, 1.4fr) repeat(2, minmax(5rem, 0.7fr));
+  grid-template-columns: minmax(10rem, 1.4fr) repeat(3, minmax(5rem, 0.7fr));
 }
 
 .my-booking-card__event-facts > div,
@@ -232,6 +264,17 @@
     color 150ms ease,
     background-color 150ms ease,
     transform 150ms ease;
+}
+
+.my-booking-card__ticket-link {
+  border-color: rgb(139 92 246 / 35%);
+  color: #ded5ff;
+  background: rgb(109 93 252 / 12%);
+}
+
+.my-booking-card__ticket-link:hover {
+  border-color: rgb(139 92 246 / 60%);
+  background: rgb(109 93 252 / 20%);
 }
 
 .my-booking-card__details-link {
@@ -586,6 +629,11 @@
   .my-bookings-results__heading {
     align-items: flex-start;
     flex-direction: column;
+  }
+
+  .my-bookings-filters > span {
+    width: 100%;
+    margin: 0.15rem 0 0;
   }
 
   .my-booking-card__heading {

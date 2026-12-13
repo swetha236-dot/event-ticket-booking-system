@@ -351,7 +351,9 @@ describe('MyBookingsPage', () => {
     expect(
       await screen.findByRole('status'),
     ).toHaveTextContent('Your booking was cancelled successfully.')
-    expect(await screen.findByText('Cancelled')).toBeInTheDocument()
+    expect(
+      within(screen.getByRole('article')).getByText('Cancelled'),
+    ).toBeInTheDocument()
   })
 
   it('shows cancellation errors without claiming success', async () => {

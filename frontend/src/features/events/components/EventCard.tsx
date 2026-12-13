@@ -1,6 +1,9 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Badge } from '../../../components/ui/Badge'
 import { Card } from '../../../components/ui/Card'
+import { FavoritesContext } from '../context/FavoritesContext'
+import { useContext } from 'react'
 import type { PublicEvent } from '../types/event'
 import './EventCard.css'
 
@@ -96,10 +99,69 @@ function EventVisual() {
 
 export function EventCard({ event }: EventCardProps) {
   const date = new Date(event.date)
+  const { favoriteIds, toggleFavorite } = useContext(FavoritesContext)
+  const [shareMessage, setShareMessage] = useState('')
+  const isFavorite = favoriteIds.includes(event.id)
+
+  const shareEvent = async () => {
+    const url = `${window.location.origin}/events/${event.id}`
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: event.title, url })
+        setShareMessage('Event link shared.')
+      } else if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(url)
+        setShareMessage('Event link copied.')
+      } else {
+        setShareMessage('Sharing is not available in this browser.')
+      }
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') {
+        return
+      }
+      setShareMessage('The event link could not be shared. Please try again.')
+    }
+  }
 
   return (
     <Card className="event-card">
-      <EventVisual />
+      <div className="event-card__visual-wrap">
+        <EventVisual />
+        <div aria-label={`${event.title} actions`} className="event-card__tools">
+          <button
+            aria-label={isFavorite ? `Remove ${event.title} from saved events` : `Save ${event.title}`}
+            aria-pressed={isFavorite}
+            className={`event-card__tool${isFavorite ? ' event-card__tool--active' : ''}`}
+            onClick={() => toggleFavorite(event.id)}
+            type="button"
+          >
+            <svg aria-hidden="true" fill={isFavorite ? 'currentColor' : 'none'} viewBox="0 0 20 20">
+              <path
+                d="m10 16.3-5.7-5.5a3.4 3.4 0 0 1 4.8-4.8l.9.9.9-.9a3.4 3.4 0 0 1 4.8 4.8L10 16.3Z"
+                stroke="currentColor"
+                strokeLinejoin="round"
+                strokeWidth="1.5"
+              />
+            </svg>
+          </button>
+          <button
+            aria-label={`Share ${event.title}`}
+            className="event-card__tool"
+            onClick={() => void shareEvent()}
+            type="button"
+          >
+            <svg aria-hidden="true" fill="none" viewBox="0 0 20 20">
+              <path
+                d="M10 12.5V3.8m0 0L6.8 7m3.2-3.2L13.2 7M4.5 10.8v4.4c0 .7.6 1.3 1.3 1.3h8.4c.7 0 1.3-.6 1.3-1.3v-4.4"
+                stroke="currentColor"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth="1.5"
+              />
+            </svg>
+          </button>
+        </div>
+      </div>
       <div className="event-card__body">
         <div className="event-card__heading">
           <h2 className="event-card__title" id={`event-title-${event.id}`}>
@@ -108,6 +170,10 @@ export function EventCard({ event }: EventCardProps) {
           <Badge tone="neutral">Upcoming</Badge>
         </div>
         <p className="event-card__description">{event.description}</p>
+        <p aria-live="polite" className="event-card__local-state">
+          {shareMessage}
+          {isFavorite && !shareMessage ? 'Saved on this device' : ''}
+        </p>
 
         <dl className="event-card__details">
           <div className="event-card__detail">
@@ -139,6 +205,14 @@ export function EventCard({ event }: EventCardProps) {
             </dt>
             <dd>
               <span>{event.availableSeats} of {event.totalSeats} seats</span>
+            </dd>
+          </div>
+          <div className="event-card__detail event-card__detail--price">
+            <dt>Ticket price</dt>
+            <dd>
+              {event.ticketPrice === 0
+                ? 'Free'
+                : `${event.ticketPrice} per ticket`}
             </dd>
           </div>
         </dl>

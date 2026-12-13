@@ -20,7 +20,7 @@ const registrationSchema = z
       .refine((value) => new TextEncoder().encode(value).byteLength <= 72, {
         message: 'Password must be no more than 72 bytes.',
       }),
-    confirmPassword: z.string(),
+    confirmPassword: z.string().min(1, 'Confirm your password.'),
   })
   .strict()
   .superRefine(({ password, confirmPassword }, context) => {

@@ -97,6 +97,17 @@ summary:focus-visible {
   margin: 0 auto;
 }
 
+.site-header__actions,
+.site-header__auth {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.site-header__actions {
+  flex: 0 0 auto;
+}
+
 .brand {
   display: inline-flex;
   align-items: center;
@@ -878,6 +889,19 @@ summary:focus-visible {
     width: min(100% - 2rem, 76rem);
   }
 
+  .site-header__inner {
+    gap: 0.55rem;
+  }
+
+  .site-header__actions {
+    margin-left: auto;
+    margin-right: 0;
+  }
+
+  .site-header__auth {
+    display: none;
+  }
+
   .desktop-nav {
     display: none;
   }
@@ -925,11 +949,476 @@ summary:focus-visible {
   }
 }
 
+@media (min-width: 701px) and (max-width: 900px) {
+  .site-header__auth,
+  .desktop-nav,
+  .account-menu {
+    display: none;
+  }
+
+  .mobile-menu {
+    display: block;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+.theme-toggle {
+  display: inline-flex;
+  min-height: 2.45rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0 0.7rem;
+  border: 1px solid var(--color-line);
+  border-radius: 0.7rem;
+  color: #435066;
+  background: #fff;
+  cursor: pointer;
+  font-size: 0.75rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.theme-toggle svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.app-shell--dark .theme-toggle {
+  border-color: rgb(148 163 184 / 22%);
+  color: #d7dded;
+  background: #131c30;
+}
+
+.auth-page__header {
+  justify-content: space-between;
+}
+
+.auth-page--light {
+  background:
+    radial-gradient(ellipse at 50% 0%, rgb(99 102 241 / 13%), transparent 48%),
+    linear-gradient(145deg, #f8faff, #edf1fa 55%, #f8faff);
+}
+
+.auth-page--light .auth-page__header .brand {
+  color: #18212f;
+}
+
+.auth-page--light .auth-page__footer {
+  color: #697586;
+}
+
+.app-shell--light {
+  min-height: 100vh;
+  color: #18212f;
+  background:
+    radial-gradient(ellipse at 50% -18%, rgb(99 102 241 / 7%), transparent 48%),
+    linear-gradient(180deg, #f8faff 0%, #f3f5fa 55%, #f8faff 100%);
+}
+
+.app-shell--light .site-header {
+  border-color: #e4e9f0;
+  background: rgb(255 255 255 / 92%);
+}
+
+.app-shell--light .brand {
+  color: #18212f;
+}
+
+.app-shell--light .nav-link {
+  color: #697586;
+}
+
+.app-shell--light .nav-link:hover,
+.app-shell--light .nav-link--active {
+  color: #4338ca;
+  background: #f0efff;
+}
+
+.app-shell--light .account-menu__trigger {
+  color: #435066;
+}
+
+.app-shell--light .account-menu__panel,
+.app-shell--light .mobile-menu__panel {
+  border-color: #e4e9f0;
+  background: #fff;
+  box-shadow: 0 16px 40px rgb(22 34 51 / 12%);
+}
+
+.app-shell--light .account-menu__email,
+.app-shell--light .mobile-menu__account {
+  color: #697586;
+}
+
+.app-shell--light .account-menu .button--quiet,
+.app-shell--light .mobile-menu__account .button--quiet {
+  color: #435066;
+}
+
+.app-shell--light .mobile-menu__trigger {
+  border-color: #e4e9f0;
+  color: #18212f;
+  background: #fff;
+}
+
+.app-shell--light .site-footer {
+  border-color: #e4e9f0;
+  background: rgb(255 255 255 / 82%);
+}
+
+.app-shell--light .site-footer__inner {
+  color: #697586;
+}
+
+.app-shell--light .site-main :is(
+  .home-hero,
+  .home-how,
+  .home-state,
+  .about-process li,
+  .about-faq details,
+  .about-contact,
+  .events-search,
+  .events-filters,
+  .events-map-unavailable,
+  .events-location-browser,
+  .event-card,
+  .event-details,
+  .ticket-availability,
+  .booking-event,
+  .booking-summary,
+  .booking-success__ticket,
+  .ticket-detail-card,
+  .my-booking-card,
+  .notification-preferences,
+  .notification-preference,
+  .profile-card,
+  .profile-link-card,
+  .create-event-form,
+  .create-event-success,
+  .manage-event-editor,
+  .customer-dashboard__stats article,
+  .customer-dashboard__booking-list,
+  .customer-dashboard__event-list,
+  .admin-dashboard-metric,
+  .admin-dashboard-action,
+  .manage-event-card,
+  .create-event-card
+) {
+  border-color: #e1e6ef;
+  background-color: #fff;
+  box-shadow: 0 12px 30px rgb(22 34 51 / 5%);
+}
+
+.app-shell--light .site-main :is(
+  .home-hero,
+  .about-hero,
+  .ticket-availability,
+  .booking-summary
+) {
+  background:
+    radial-gradient(ellipse at 88% 12%, rgb(34 211 238 / 9%), transparent 34%),
+    radial-gradient(ellipse at 15% 100%, rgb(124 58 237 / 7%), transparent 45%),
+    #fff;
+}
+
+.app-shell--light .site-main :is(
+  h1,
+  h2,
+  h3,
+  .event-card__title,
+  .event-card__detail,
+  .event-details__title-row h1,
+  .ticket-availability h2,
+  .booking-event__heading h2,
+  .booking-summary h2,
+  .ticket-detail-page__header h1,
+  .booking-success h1,
+  .booking-success__ticket-heading h2,
+  .booking-success__facts dd,
+  .ticket-availability__counts dd,
+  .profile-card__identity h2,
+  .profile-link-card strong,
+  .notification-preference strong,
+  .customer-dashboard__welcome h1,
+  .customer-dashboard__section-heading h2,
+  .customer-dashboard__booking-list strong,
+  .customer-dashboard__event-list strong,
+  .admin-dashboard__intro h1,
+  .manage-events__intro h1,
+  .manage-events-list__heading h2
+) {
+  color: #18212f;
+}
+
+.app-shell--light .site-main :is(
+  .home-hero__description,
+  .home-search > label,
+  .home-section__heading > div > p:last-child,
+  .home-how__steps p,
+  .about-purpose > p,
+  .about-process li p,
+  .about-faq details p,
+  .about-page__contact-note,
+  .events-page__description,
+  .events-search__hint,
+  .events-results__heading > div > p,
+  .events-filters label,
+  .events-map-page__header > p:last-child,
+  .events-location-browser__state,
+  .booking-event__quantity p,
+  .ticket-availability__counts dt,
+  .ticket-detail-page__header > p,
+  .ticket-detail-page__notice,
+  .event-card__description,
+  .event-card__detail-secondary,
+  .event-details__description,
+  .event-details__back,
+  .event-details__fact dd,
+  .ticket-availability__intro,
+  .ticket-booking__intro > p:last-child,
+  .booking-event__description,
+  .booking-summary__note,
+  .booking-success__intro,
+  .booking-success__notice,
+  .ticket-detail-card dd,
+  .profile-page__header > p:last-child,
+  .profile-card__identity > p:not(.profile-eyebrow),
+  .profile-link-card small,
+  .notification-preference small,
+  .customer-dashboard__welcome p:last-child,
+  .customer-dashboard__stats span,
+  .customer-dashboard__stats small,
+  .customer-dashboard__booking-list small,
+  .customer-dashboard__event-list small,
+  .admin-dashboard__intro > p:last-child,
+  .admin-dashboard-metric__label,
+  .admin-dashboard-metric__detail,
+  .manage-events__intro > div:first-child > p:last-child,
+  .manage-events-list__count
+) {
+  color: #586579;
+}
+
+.app-shell--light .site-main :is(
+  .home-eyebrow,
+  .about-eyebrow,
+  .events-page__eyebrow,
+  .events-map-page__eyebrow,
+  .profile-eyebrow,
+  .ticket-detail-page__eyebrow,
+  .customer-dashboard__eyebrow,
+  .my-bookings-page__eyebrow,
+  .ticket-booking__eyebrow,
+  .event-details__eyebrow,
+  .admin-dashboard__eyebrow,
+  .manage-events__eyebrow,
+  .create-event__eyebrow
+) {
+  color: #6d4ada;
+}
+
+.app-shell--light .site-main :is(
+  .home-hero__links a,
+  .home-section__link,
+  .events-map-link,
+  .events-location-browser__list a,
+  .events-location-browser__note a,
+  .about-page a:not(.button),
+  .ticket-detail-page__back,
+  .customer-dashboard__section-heading > a,
+  .profile-link-card > span:last-child,
+  .my-booking-card__details-link
+) {
+  color: #5146e5;
+}
+
+.app-shell--light .site-main .home-search > label {
+  color: #435066;
+}
+
+.app-shell--light .site-main .events-map-unavailable > span,
+.app-shell--light .site-main .event-card__detail dt svg,
+.app-shell--light .site-main .event-details__fact dt svg {
+  color: #0e7490;
+}
+
+.app-shell--light .site-main :is(
+  .events-search__field input,
+  .events-view-tools select,
+  .events-filters input,
+  .events-filters select,
+  .events-location-browser > input,
+  .booking-event__facts dd,
+  .booking-summary__details dd,
+  .ticket-detail-card dd,
+  .manage-event-editor input,
+  .manage-event-editor textarea,
+  .create-event-form input,
+  .create-event-form textarea,
+  .create-event-form select
+) {
+  border-color: #d9e0eb;
+  color: #18212f;
+  background: #fff;
+}
+
+.app-shell--light .site-main :is(
+  .events-results__heading h2,
+  .home-section__heading h2,
+  .home-how h2,
+  .home-about h2,
+  .about-purpose h2,
+  .about-process h2,
+  .about-faq h2,
+  .about-contact h2,
+  .create-event__intro h1,
+  .create-event-form__section-heading h2,
+  .create-event-success h2,
+  .events-map-page__header h1,
+  .events-map-unavailable h2,
+  .events-location-browser > label,
+  .events-location-browser__list h3,
+  .booking-event__quantity h3,
+  .booking-success__ticket-heading h2,
+  .my-bookings-page__intro h1,
+  .my-bookings-results__heading h2,
+  .my-booking-card__heading h2,
+  .my-booking-card__event-facts dd,
+  .my-booking-card__booking-facts dd,
+  .ticket-detail-state h1,
+  .customer-dashboard__empty h3,
+  .admin-dashboard-actions__heading h2,
+  .admin-dashboard-metric__value,
+  .admin-dashboard-action__copy strong,
+  .manage-event-card__title h3
+) {
+  color: #18212f;
+}
+
+.app-shell--light .site-main :is(
+  .events-location-browser__list li,
+  .customer-dashboard__empty,
+  .customer-dashboard__state,
+  .events-state,
+  .event-details-state,
+  .ticket-booking-state,
+  .my-bookings-state,
+  .manage-events__scope
+) {
+  border-color: #d9e0eb;
+  color: #586579;
+  background: #f8faff;
+}
+
+.app-shell--light .site-main :is(
+  .about-hero h1,
+  .home-hero h1,
+  .profile-page__header h1,
+  .ticket-booking__intro h1
+) {
+  color: #18212f;
+}
+
+.app-shell--light .site-main :is(
+  .notification-preference + .notification-preference,
+  .event-details__facts,
+  .booking-event__facts,
+  .booking-summary__details,
+  .my-booking-card__event-facts
+) {
+  border-color: #e4e9f0;
+}
+
+.app-shell--light .site-main .events-map-unavailable p,
+.app-shell--light .site-main .ticket-detail-page__notice,
+.app-shell--light .site-main .profile-page__limitation,
+.app-shell--light .site-main .notification-preferences__notice {
+  border-color: #d5e9ef;
+  color: #4b6072;
+  background: #f1fbfd;
+}
+
+.app-shell--light .site-main .event-card__visual,
+.app-shell--light .site-main .event-details__banner {
+  color: #d4ccff;
+}
+
+.app-shell--light .site-main .booking-event__quantity p,
+.app-shell--light .site-main .ticket-availability__counts dt,
+.app-shell--light .site-main .event-details__fact dt,
+.app-shell--light .site-main .my-booking-card__event-facts dt,
+.app-shell--light .site-main .my-booking-card__booking-facts dt,
+.app-shell--light .site-main .ticket-detail-card dt {
+  color: #586579;
+}
+
+.app-shell--light .site-main .customer-dashboard__booking-list a,
+.app-shell--light .site-main .customer-dashboard__event-list a {
+  color: #4338ca;
+}
+
+.app-shell--light .site-main .event-card__detail--price dd,
+.app-shell--light .site-main .event-card__local-state,
+.app-shell--light .site-main .booking-success__reference dd {
+  color: #5146e5;
+}
+
+.app-shell--light .site-main .event-card__heading .badge {
+  color: #0e7490;
+  background: #e7f8fb;
+}
+
+.app-shell--light .site-main .create-event-field label,
+.app-shell--light .site-main .manage-event-editor label {
+  color: #435066;
+}
+
+.app-shell--light .site-main .create-event-form__timezone,
+.app-shell--light .site-main .create-event-field__hint,
+.app-shell--light .site-main .create-event-success__intro,
+.app-shell--light .site-main .create-event-success__description,
+.app-shell--light .site-main .create-event-success__details dt {
+  color: #586579;
+}
+
+.app-shell--light .site-main .create-event-success__details dd,
+.app-shell--light .site-main .manage-event-editor h2,
+.app-shell--light .site-main .manage-event-editor h3 {
+  color: #18212f;
+}
+
+.app-shell--light .site-main .booking-success__notice {
+  border-color: #d5e9ef;
+  color: #4b6072;
+  background: #f1fbfd;
+}
+
+.app-shell--light .site-main .customer-dashboard__booking-list a + a,
+.app-shell--light .site-main .customer-dashboard__event-list a + a {
+  border-color: #e4e9f0;
+}
+
+.app-shell--light .site-main .notification-preference input {
+  accent-color: #5146e5;
+}
+
+.app-shell--light .site-main .profile-card__role {
+  color: #0e7490;
+  background: #e7f8fb;
+}
+
+@media (max-width: 700px) {
+  .theme-toggle {
+    min-width: 2.55rem;
+    padding: 0 0.55rem;
   }
 }

@@ -428,6 +428,19 @@
   line-height: 1.6;
 }
 
+.booking-success__notice {
+  width: 100%;
+  margin: 0.9rem 0 0;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid rgb(34 211 238 / 18%);
+  border-radius: 0.7rem;
+  color: #aab5cb;
+  background: rgb(34 211 238 / 5%);
+  font-size: 0.76rem;
+  line-height: 1.55;
+  text-align: left;
+}
+
 .booking-success__ticket {
   width: 100%;
   margin-top: 1.7rem;

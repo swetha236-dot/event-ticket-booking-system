@@ -107,6 +107,10 @@ function BookingCard({
             </dd>
           </div>
           <div>
+            <dt>Reservation total</dt>
+            <dd>{booking.totalPrice === 0 ? 'Free' : booking.totalPrice}</dd>
+          </div>
+          <div>
             <dt>Booked on</dt>
             <dd>
               <time dateTime={booking.createdAt}>
@@ -118,6 +122,13 @@ function BookingCard({
       </div>
 
       <div className="my-booking-card__actions">
+        <Link
+          className="my-booking-card__details-link my-booking-card__ticket-link"
+          to={`/my-bookings/${booking.id}`}
+        >
+          View ticket details
+          <span aria-hidden="true">→</span>
+        </Link>
         {event && (
           <Link
             className="my-booking-card__details-link"
@@ -255,6 +266,9 @@ function CancellationDialog({
 
 export function MyBookingsPage() {
   const [page, setPage] = useState(1)
+  const [bookingFilter, setBookingFilter] = useState<
+    'all' | 'upcoming' | 'past' | 'cancelled'
+  >('all')
   const [selectedBooking, setSelectedBooking] = useState<MyBooking | null>(null)
   const [currentTime, setCurrentTime] = useState(() => Date.now())
   const [cancellationNotice, setCancellationNotice] = useState('')
@@ -353,6 +367,25 @@ export function MyBookingsPage() {
     },
   })
 
+  const visibleBookings = (data?.bookings ?? []).filter((booking) => {
+    if (bookingFilter === 'all') {
+      return true
+    }
+    if (bookingFilter === 'cancelled') {
+      return booking.status === 'cancelled'
+    }
+    if (!booking.event) {
+      return false
+    }
+
+    const isUpcoming = Date.parse(booking.event.date) > currentTime
+    return bookingFilter === 'upcoming'
+      ? booking.status === 'confirmed' &&
+          isUpcoming &&
+          booking.event.status === 'upcoming'
+      : !isUpcoming
+  })
+
   useEffect(() => {
     const intervalId = window.setInterval(() => setCurrentTime(Date.now()), 60_000)
     return () => window.clearInterval(intervalId)
@@ -419,11 +452,30 @@ export function MyBookingsPage() {
     <section aria-labelledby="my-bookings-title" className="my-bookings-page">
       <header className="my-bookings-page__intro">
         <p className="my-bookings-page__eyebrow">YOUR PLANS</p>
-        <h1 id="my-bookings-title">My bookings</h1>
+        <h1 id="my-bookings-title">My Tickets</h1>
         <p>
-          Keep your event plans and ticket details together in one place.
+          Review your bookings, event details, and eligible cancellation options.
         </p>
       </header>
+
+      <div aria-label="Filter bookings" className="my-bookings-filters" role="group">
+        {([
+          ['all', 'All tickets'],
+          ['upcoming', 'Upcoming'],
+          ['past', 'Past events'],
+          ['cancelled', 'Cancelled'],
+        ] as const).map(([value, label]) => (
+          <button
+            aria-pressed={bookingFilter === value}
+            key={value}
+            onClick={() => setBookingFilter(value)}
+            type="button"
+          >
+            {label}
+          </button>
+        ))}
+        <span>Filters apply to this page of your booking history.</span>
+      </div>
 
       {cancellationNotice && (
         <p
@@ -527,7 +579,7 @@ export function MyBookingsPage() {
             )}
 
           <div aria-live="polite" className="my-bookings-list">
-            {data.bookings.map((booking) => (
+            {visibleBookings.map((booking) => (
               <BookingCard
                 booking={booking}
                 cancelPending={cancellationMutation.isPending}
@@ -537,6 +589,12 @@ export function MyBookingsPage() {
               />
             ))}
           </div>
+          {visibleBookings.length === 0 && (
+            <div className="my-bookings-state my-bookings-state--empty">
+              <h2>No {bookingFilter} tickets on this page</h2>
+              <p>Try a different filter or visit another page of your history.</p>
+            </div>
+          )}
 
           {data.pagination.totalPages > 1 && (
             <PageControls

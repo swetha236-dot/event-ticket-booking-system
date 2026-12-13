@@ -1,5 +1,7 @@
 import type { PropsWithChildren, ReactNode } from 'react'
 import { BrandLink } from '../../../components/layout/BrandLink'
+import { ThemeToggle } from '../../../components/layout/ThemeToggle'
+import { useTheme } from '../../theme/context/useTheme'
 
 interface AuthPageLayoutProps extends PropsWithChildren {
   eyebrow: string
@@ -15,10 +17,13 @@ export function AuthPageLayout({
   footer,
   title,
 }: AuthPageLayoutProps) {
+  const { theme } = useTheme()
+
   return (
-    <main className="auth-page">
+    <main className={`auth-page auth-page--${theme}`} data-theme={theme}>
       <header className="auth-page__header">
         <BrandLink to="/" />
+        <ThemeToggle />
       </header>
       <div className="auth-page__main">
         <section aria-labelledby="auth-title" className="auth-card">

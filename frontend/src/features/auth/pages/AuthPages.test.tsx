@@ -130,6 +130,10 @@ describe('RegisterPage', () => {
       'aria-invalid',
       'true',
     )
+    expect(screen.getByLabelText('Confirm password')).toHaveAttribute(
+      'aria-invalid',
+      'true',
+    )
     expect(registerUser).not.toHaveBeenCalled()
   })
 

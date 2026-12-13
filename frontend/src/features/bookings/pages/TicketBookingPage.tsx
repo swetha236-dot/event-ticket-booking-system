@@ -140,16 +140,23 @@ function BookingSuccess({
             <dt>Seats remaining</dt>
             <dd>{availableSeats}</dd>
           </div>
+          <div>
+            <dt>Reservation total</dt>
+            <dd>{booking.totalPrice === 0 ? 'Free' : booking.totalPrice}</dd>
+          </div>
           <div className="booking-success__reference">
-            <dt>Booking ID</dt>
+            <dt>Booking reference</dt>
             <dd>{booking.id}</dd>
           </div>
         </dl>
       </div>
+      <p className="booking-success__notice">
+        This confirms a reservation only. No payment has been processed.
+      </p>
 
       <div className="booking-success__actions">
-        <Link className="ticket-booking__submit" to="/my-bookings">
-          View My Bookings
+        <Link className="ticket-booking__submit" to={`/my-bookings/${booking.id}`}>
+          View booking details
           <span aria-hidden="true">→</span>
         </Link>
         <Link className="booking-success__browse" to="/events">
@@ -510,6 +517,18 @@ export function TicketBookingPage() {
               <dt>Seats currently available</dt>
               <dd>{event.availableSeats}</dd>
             </div>
+            <div>
+              <dt>Price per ticket</dt>
+              <dd>{event.ticketPrice === 0 ? 'Free' : event.ticketPrice}</dd>
+            </div>
+            <div>
+              <dt>Reservation total</dt>
+              <dd>
+                {event.ticketPrice === 0
+                  ? 'Free'
+                  : event.ticketPrice * selectedQuantity}
+              </dd>
+            </div>
           </dl>
           {quantityError && (
             <p className="booking-summary__error" role="alert">
@@ -545,8 +564,8 @@ export function TicketBookingPage() {
             )}
           </button>
           <p className="booking-summary__note">
-            Your seats are reserved only after the booking service confirms
-            your request.
+            No payment is processed. The event service confirms a reservation;
+            currency and payment are not configured.
           </p>
         </aside>
       </form>

@@ -1,9 +1,16 @@
-import { Link, Route, Routes } from 'react-router-dom'
+import { Link, Route, Routes, useLocation } from 'react-router-dom'
 import { AppLayout } from './components/layout/AppLayout'
+import { AboutPage } from './features/about/pages/AboutPage'
+import { TicketDetailsPage } from './features/bookings/pages/TicketDetailsPage'
 import { EventDetailsPage } from './features/events/pages/EventDetailsPage'
 import { EventsPage } from './features/events/pages/EventsPage'
 import { MyBookingsPage } from './features/bookings/pages/MyBookingsPage'
 import { TicketBookingPage } from './features/bookings/pages/TicketBookingPage'
+import { HomePage } from './features/home/pages/HomePage'
+import { EventsMapPage } from './features/events/pages/EventsMapPage'
+import { CustomerDashboardPage } from './features/customer/pages/CustomerDashboardPage'
+import { ProfilePage } from './features/profile/pages/ProfilePage'
+import { NotificationSettingsPage } from './features/profile/pages/NotificationSettingsPage'
 import { AdminDashboardPage } from './features/admin/pages/AdminDashboardPage'
 import { CreateEventPage } from './features/admin/pages/CreateEventPage'
 import { ManageEventsPage } from './features/admin/pages/ManageEventsPage'
@@ -11,7 +18,7 @@ import { LoginPage } from './features/auth/pages/LoginPage'
 import { RegisterPage } from './features/auth/pages/RegisterPage'
 import {
   AdminRoute,
-  HomeRoute,
+  CustomerRoute,
   ProtectedRoute,
   PublicRoute,
 } from './routes/RouteGuards'
@@ -49,6 +56,11 @@ function NotFoundPage() {
   )
 }
 
+function EventsRoutePage() {
+  const location = useLocation()
+  return <EventsPage key={location.key} />
+}
+
 function App() {
   return (
     <Routes>
@@ -56,28 +68,40 @@ function App() {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
       </Route>
+      <Route element={<AppLayout />}>
+        <Route path="/" element={<HomePage />} />
+        <Route path="/about" element={<AboutPage />} />
+        <Route path="/events" element={<EventsRoutePage />} />
+        <Route path="/events/map" element={<EventsMapPage />} />
+        <Route path="/events/:eventId" element={<EventDetailsPage />} />
+      </Route>
       <Route element={<ProtectedRoute />}>
-        <Route element={<AppLayout theme="dark" />}>
-          <Route path="/events" element={<EventsPage />} />
-          <Route path="/events/:eventId" element={<EventDetailsPage />} />
-          <Route
-            path="/events/:eventId/book"
-            element={<TicketBookingPage />}
-          />
-        </Route>
-        <Route element={<AppLayout theme="dark" />}>
-          <Route path="/my-bookings" element={<MyBookingsPage />} />
+        <Route element={<CustomerRoute />}>
+          <Route element={<AppLayout />}>
+            <Route path="/dashboard" element={<CustomerDashboardPage />} />
+            <Route path="/profile" element={<ProfilePage />} />
+            <Route
+              path="/profile/notifications"
+              element={<NotificationSettingsPage />}
+            />
+            <Route path="/my-bookings" element={<MyBookingsPage />} />
+            <Route
+              path="/my-bookings/:bookingId"
+              element={<TicketDetailsPage />}
+            />
+            <Route
+              path="/events/:eventId/book"
+              element={<TicketBookingPage />}
+            />
+          </Route>
         </Route>
         <Route element={<AdminRoute />}>
-          <Route element={<AppLayout theme="dark" variant="admin" />}>
+          <Route element={<AppLayout variant="admin" />}>
             <Route
               path="/admin/dashboard"
               element={<AdminDashboardPage />}
             />
-            <Route
-              path="/admin/events"
-              element={<ManageEventsPage />}
-            />
+            <Route path="/admin/events" element={<ManageEventsPage />} />
             <Route
               path="/admin/events/create"
               element={<CreateEventPage />}
@@ -94,7 +118,6 @@ function App() {
           </Route>
         </Route>
       </Route>
-      <Route path="/" element={<HomeRoute />} />
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
   )

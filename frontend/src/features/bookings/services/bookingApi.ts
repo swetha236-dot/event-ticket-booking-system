@@ -91,6 +91,28 @@ export async function fetchMyBookings(
   return parsed.data.data satisfies MyBookingsEnvelope['data']
 }
 
+export async function fetchMyBookingById(
+  bookingId: string,
+): Promise<MyBookingsPage['bookings'][number] | null> {
+  const firstPage = await fetchMyBookings(1, 100)
+  const firstMatch = firstPage.bookings.find(
+    (booking) => booking.id === bookingId,
+  )
+  if (firstMatch) {
+    return firstMatch
+  }
+
+  for (let page = 2; page <= firstPage.pagination.totalPages; page += 1) {
+    const result = await fetchMyBookings(page, 100)
+    const match = result.bookings.find((booking) => booking.id === bookingId)
+    if (match) {
+      return match
+    }
+  }
+
+  return null
+}
+
 export async function cancelBooking(
   bookingId: string,
 ): Promise<CancelBookingResult> {

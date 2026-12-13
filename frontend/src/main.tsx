@@ -5,6 +5,8 @@ import { BrowserRouter } from 'react-router-dom'
 import './index.css'
 import App from './App'
 import { AuthProvider } from './features/auth/context/AuthProvider'
+import { FavoritesProvider } from './features/events/context/FavoritesProvider'
+import { ThemeProvider } from './features/theme/context/ThemeProvider'
 
 const queryClient = new QueryClient()
 
@@ -12,9 +14,13 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
-        <AuthProvider>
-          <App />
-        </AuthProvider>
+        <ThemeProvider>
+          <FavoritesProvider>
+            <AuthProvider>
+              <App />
+            </AuthProvider>
+          </FavoritesProvider>
+        </ThemeProvider>
       </BrowserRouter>
     </QueryClientProvider>
   </StrictMode>,

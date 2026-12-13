@@ -76,6 +76,7 @@ describe('EventDetailsPage', () => {
     expect(screen.getByText('North Hall, Bengaluru')).toBeInTheDocument()
     expect(screen.getByText('200')).toBeInTheDocument()
     expect(screen.getByText('74')).toBeInTheDocument()
+    expect(screen.getByText('499')).toBeInTheDocument()
     expect(
       document.querySelectorAll(`time[datetime="${event.date}"]`),
     ).toHaveLength(2)

@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import type { ComponentType } from 'react'
 import {
   AdminRoute,
+  CustomerRoute,
   HomeRoute,
   ProtectedRoute,
   PublicRoute,
@@ -122,6 +123,34 @@ describe('admin routes', () => {
     renderGuard(AdminRoute, '/admin/dashboard')
     expect(
       screen.getByText('Current route: /admin/dashboard'),
+    ).toBeInTheDocument()
+  })
+})
+
+describe('customer routes', () => {
+  it('redirects administrators to their separate workspace', () => {
+    vi.mocked(useAuth).mockReturnValue({
+      ...unauthenticated,
+      user: admin,
+      isAuthenticated: true,
+    })
+
+    renderGuard(CustomerRoute, '/my-bookings')
+    expect(
+      screen.getByText('Current route: /admin/dashboard'),
+    ).toBeInTheDocument()
+  })
+
+  it('allows customers to access their account pages', () => {
+    vi.mocked(useAuth).mockReturnValue({
+      ...unauthenticated,
+      user: customer,
+      isAuthenticated: true,
+    })
+
+    renderGuard(CustomerRoute, '/my-bookings')
+    expect(
+      screen.getByText('Current route: /my-bookings'),
     ).toBeInTheDocument()
   })
 })

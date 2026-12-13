@@ -139,6 +139,16 @@ export function ProtectedRoute() {
   return <Outlet />
 }
 
+export function CustomerRoute() {
+  const { user } = useAuth()
+
+  if (user?.role !== 'user') {
+    return <Navigate replace to="/admin/dashboard" />
+  }
+
+  return <Outlet />
+}
+
 export function AdminRoute() {
   const { isAuthenticated, isLoading, initializationError, retryInitialization, user } =
     useAuth()

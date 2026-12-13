@@ -9,6 +9,10 @@ Engineering TDD assessment.
 - Upcoming event discovery, pagination, current-page search, and event details.
 - Ticket booking, booking history, and eligible booking cancellation.
 - Admin dashboard, event creation, editing, and soft cancellation.
+- Responsive EventBook home and About pages, event location directory, customer
+  dashboard, ticket details, profile, saved events, and notification settings.
+- Event search, date/location/price filters, sorting, grid/list view, and
+  persistent light/dark theme preference.
 
 ## Technology
 
@@ -39,6 +43,21 @@ Initialize the replica set once from another terminal:
 ```powershell
 mongosh --eval "rs.initiate()"
 ```
+
+If a Windows MongoDB service is already using the default port, do not start a
+second server against the same port or data directory. For isolated local
+development, start a separate loopback-only instance with its own data
+directory and port:
+
+```powershell
+New-Item -ItemType Directory -Force C:\data\event-ticket-booking-rs
+mongod --dbpath C:\data\event-ticket-booking-rs --replSet rs0 --port 27018 --bind_ip 127.0.0.1
+mongosh --port 27018 --eval "rs.initiate({_id:'rs0',members:[{_id:0,host:'127.0.0.1:27018'}]})"
+```
+
+Set the backend `MONGODB_URI` to that instance, including
+`replicaSet=rs0`. Reconfigure an existing service only with an authorized
+operator, a verified backup, and a planned maintenance window.
 
 ## Configuration and startup
 
@@ -100,7 +119,22 @@ npm run build
   not provide an admin registration endpoint or seed account; an authorized
   operator must provision administrator roles through a trusted process.
 - The event listing API returns upcoming events only and has no server-side
-  search or filtering. Customer search is limited to the currently loaded page.
+  search or filtering. Event search, sorting, and filters are client-side and
+  limited to the currently loaded page; the location directory likewise uses
+  the first loaded events page.
+- Event records do not include categories, image URLs, coordinates, organizer
+  profiles, or event terms. EventBook does not fabricate category lists,
+  event photography, map markers, reviews, or activity metrics. The location
+  page is a text directory until coordinates are supplied.
+- Saved events and notification preferences are stored only in the current
+  browser. The backend has no profile-editing, password-change, or
+  notification-preference endpoints, and does not send email or push
+  notifications.
+- The booking API reserves tickets but does not process payment. The API does
+  not define a currency, fees, QR codes, or scannable ticket activation; the UI
+  displays reservation amounts without a currency symbol.
+- Customer dashboard booking counts use the API's total booking count;
+  upcoming booking summaries are calculated from the latest 100 records.
 - There is no administrator-wide booking endpoint, so admin booking statistics
   and booking management are not available.
 - Event cancellation is a soft cancellation that preserves booking records.

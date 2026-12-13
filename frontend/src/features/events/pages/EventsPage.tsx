@@ -1,14 +1,39 @@
-import { useState, type FormEvent } from 'react'
+import { useContext, useState, type FormEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { Link, useSearchParams } from 'react-router-dom'
 import { EventCard } from '../components/EventCard'
+import { FavoritesContext } from '../context/FavoritesContext'
 import { fetchUpcomingEvents } from '../services/eventApi'
+import {
+  filterAndSortEvents,
+  type EventDateFilter,
+  type EventDiscoveryFilters,
+  type EventSort,
+} from '../utils/eventDiscovery'
 import { getApiErrorMessage } from '../../../lib/apiErrors'
 import './EventsPage.css'
 
+const initialFilters = (
+  query: string,
+): EventDiscoveryFilters => ({
+  query,
+  date: 'any',
+  customDate: '',
+  location: '',
+  minimumPrice: '',
+  maximumPrice: '',
+  sort: 'soonest',
+})
+
 export function EventsPage() {
   const [page, setPage] = useState(1)
-  const [searchInput, setSearchInput] = useState('')
-  const [searchTerm, setSearchTerm] = useState('')
+  const [searchParams, setSearchParams] = useSearchParams()
+  const { favoriteIds } = useContext(FavoritesContext)
+  const savedOnly = searchParams.get('saved') === '1'
+  const initialSearch = searchParams.get('q') ?? ''
+  const [searchInput, setSearchInput] = useState(initialSearch)
+  const [filters, setFilters] = useState(() => initialFilters(initialSearch))
+  const [view, setView] = useState<'grid' | 'list'>('grid')
   const {
     data,
     error,
@@ -23,16 +48,58 @@ export function EventsPage() {
 
   const handleSearch = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    setSearchTerm(searchInput.trim())
+    const query = searchInput.trim()
+    setFilters((current) => ({ ...current, query }))
+    setSearchParams({
+      ...(query ? { q: query } : {}),
+      ...(savedOnly ? { saved: '1' } : {}),
+    })
   }
 
-  const normalizedSearch = searchTerm.toLocaleLowerCase()
-  const filteredEvents =
-    data?.events.filter((event) =>
-      [event.title, event.description, event.location].some((value) =>
-        value.toLocaleLowerCase().includes(normalizedSearch),
-      ),
-    ) ?? []
+  const filteredEvents = data
+    ? filterAndSortEvents(data.events, filters).filter(
+        (event) => !savedOnly || favoriteIds.includes(event.id),
+      )
+    : []
+  const activeFilters = [
+    ...(filters.query ? [{ key: 'query' as const, label: `Search: ${filters.query}` }] : []),
+    ...(filters.date !== 'any'
+      ? [{
+          key: 'date' as const,
+          label: filters.date === 'custom' && filters.customDate
+            ? `Date: ${filters.customDate}`
+            : `Date: ${filters.date.replaceAll('-', ' ')}`,
+        }]
+      : []),
+    ...(filters.location ? [{ key: 'location' as const, label: `Location: ${filters.location}` }] : []),
+    ...(filters.minimumPrice ? [{ key: 'minimumPrice' as const, label: `From ${filters.minimumPrice}` }] : []),
+    ...(filters.maximumPrice ? [{ key: 'maximumPrice' as const, label: `Up to ${filters.maximumPrice}` }] : []),
+    ...(savedOnly ? [{ key: 'saved' as const, label: 'Saved events' }] : []),
+  ]
+
+  const clearFilters = () => {
+    setSearchInput('')
+    setFilters(initialFilters(''))
+    setSearchParams({})
+  }
+
+  const removeFilter = (key: 'query' | 'date' | 'location' | 'minimumPrice' | 'maximumPrice' | 'saved') => {
+    setFilters((current) => ({
+      ...current,
+      [key]: key === 'date' ? 'any' : '',
+      ...(key === 'date' ? { customDate: '' } : {}),
+    }))
+    if (key === 'query' || key === 'saved') {
+      if (key === 'query') {
+        setSearchInput('')
+      }
+
+      setSearchParams({
+        ...(key === 'query' && savedOnly ? { saved: '1' } : {}),
+        ...(key === 'saved' && filters.query ? { q: filters.query } : {}),
+      })
+    }
+  }
 
   return (
     <section aria-labelledby="events-title" className="events-page">
@@ -75,7 +142,8 @@ export function EventsPage() {
         </button>
       </form>
       <p className="events-search__hint" id="events-search-hint">
-        Search matches events on this page only.
+        Search and filters apply to the currently loaded results page. Use the
+        page controls to explore more events.
       </p>
 
       <section aria-labelledby="events-results-title" className="events-results">
@@ -84,48 +152,168 @@ export function EventsPage() {
             <h2 id="events-results-title">Explore events</h2>
             <p>
               {data
-                ? `${data.pagination.total} upcoming ${data.pagination.total === 1 ? 'event' : 'events'}`
+                ? `${filteredEvents.length} shown on this page · ${data.pagination.total} upcoming in total`
                 : 'Browse upcoming experiences'}
             </p>
           </div>
-          {data && data.pagination.totalPages > 1 && (
-            <div
-              aria-label="Event page controls"
-              className="events-pagination"
-              role="group"
-            >
+          <div className="events-view-tools">
+            <label>
+              <span className="sr-only">Sort events</span>
+              <select
+                aria-label="Sort events"
+                onChange={(event) =>
+                  setFilters((current) => ({
+                    ...current,
+                    sort: event.target.value as EventSort,
+                  }))
+                }
+                value={filters.sort}
+              >
+                <option value="soonest">Soonest</option>
+                <option value="newest">Recently added</option>
+                <option value="price-low-high">Price: low to high</option>
+                <option value="price-high-low">Price: high to low</option>
+              </select>
+            </label>
+            <div aria-label="Event display mode" className="events-view-toggle" role="group">
               <button
-                aria-label="Previous events page"
-                className="events-pagination__arrow"
-                disabled={page <= 1 || isFetching}
-                onClick={() => setPage((current) => Math.max(1, current - 1))}
+                aria-pressed={view === 'grid'}
+                onClick={() => setView('grid')}
                 type="button"
               >
-                <span aria-hidden="true">←</span>
-                <span className="sr-only">Previous</span>
+                Grid
               </button>
-              <span aria-live="polite" className="events-pagination__count">
-                Page {data.pagination.page} of {data.pagination.totalPages}
-              </span>
               <button
-                aria-label="Next events page"
-                className="events-pagination__arrow"
-                disabled={
-                  page >= data.pagination.totalPages || isFetching
-                }
-                onClick={() =>
-                  setPage((current) =>
-                    Math.min(data.pagination.totalPages, current + 1),
-                  )
-                }
+                aria-pressed={view === 'list'}
+                onClick={() => setView('list')}
                 type="button"
               >
-                <span aria-hidden="true">→</span>
-                <span className="sr-only">Next</span>
+                List
               </button>
             </div>
-          )}
+            <Link className="events-map-link" to="/events/map">
+              Explore locations
+            </Link>
+          </div>
         </div>
+
+        <section aria-label="Filter events" className="events-filters">
+          <label className="events-filters__saved">
+            <span>Saved events</span>
+            <input
+              checked={savedOnly}
+              onChange={(event) =>
+                setSearchParams({
+                  ...(filters.query ? { q: filters.query } : {}),
+                  ...(event.target.checked ? { saved: '1' } : {}),
+                })
+              }
+              type="checkbox"
+            />
+          </label>
+          <label>
+            <span>Date</span>
+            <select
+              aria-label="Filter by date"
+              onChange={(event) =>
+                setFilters((current) => ({
+                  ...current,
+                  date: event.target.value as EventDateFilter,
+                }))
+              }
+              value={filters.date}
+            >
+              <option value="any">Any date</option>
+              <option value="today">Today</option>
+              <option value="tomorrow">Tomorrow</option>
+              <option value="this-weekend">This weekend</option>
+              <option value="this-week">This week</option>
+              <option value="this-month">This month</option>
+              <option value="custom">Choose a date</option>
+            </select>
+          </label>
+          {filters.date === 'custom' && (
+            <label>
+              <span>Choose date</span>
+              <input
+                aria-label="Choose a date"
+                onChange={(event) =>
+                  setFilters((current) => ({
+                    ...current,
+                    customDate: event.target.value,
+                  }))
+                }
+                type="date"
+                value={filters.customDate}
+              />
+            </label>
+          )}
+          <label>
+            <span>Location</span>
+            <input
+              aria-label="Filter by location"
+              onChange={(event) =>
+                setFilters((current) => ({
+                  ...current,
+                  location: event.target.value,
+                }))
+              }
+              placeholder="Any venue"
+              type="search"
+              value={filters.location}
+            />
+          </label>
+          <label>
+            <span>Min price</span>
+            <input
+              aria-label="Minimum ticket price"
+              min="0"
+              onChange={(event) =>
+                setFilters((current) => ({
+                  ...current,
+                  minimumPrice: event.target.value,
+                }))
+              }
+              placeholder="No minimum"
+              type="number"
+              value={filters.minimumPrice}
+            />
+          </label>
+          <label>
+            <span>Max price</span>
+            <input
+              aria-label="Maximum ticket price"
+              min="0"
+              onChange={(event) =>
+                setFilters((current) => ({
+                  ...current,
+                  maximumPrice: event.target.value,
+                }))
+              }
+              placeholder="No maximum"
+              type="number"
+              value={filters.maximumPrice}
+            />
+          </label>
+        </section>
+
+        {activeFilters.length > 0 && (
+          <div aria-label="Active event filters" className="events-filter-chips">
+            {activeFilters.map(({ key, label }) => (
+              <button
+                aria-label={`Remove filter ${label}`}
+                key={key}
+                onClick={() => removeFilter(key)}
+                type="button"
+              >
+                {label} <span aria-hidden="true">×</span>
+              </button>
+            ))}
+            <button className="events-filter-chips__clear" onClick={clearFilters} type="button">
+              Clear all
+            </button>
+          </div>
+        )}
 
         {isPending && (
           <div aria-live="polite" className="events-state" role="status">
@@ -168,7 +356,10 @@ export function EventsPage() {
 
         {!isPending && !isError && data && data.events.length > 0 && (
           filteredEvents.length > 0 ? (
-            <div aria-live="polite" className="events-grid">
+            <div
+              aria-live="polite"
+              className={`events-grid${view === 'list' ? ' events-grid--list' : ''}`}
+            >
               {filteredEvents.map((event) => (
                 <EventCard event={event} key={event.id} />
               ))}
@@ -178,15 +369,19 @@ export function EventsPage() {
               <span aria-hidden="true" className="events-state__symbol">
                 ⌕
               </span>
-              <h3>No matching events on this page</h3>
+              <h3>
+                {savedOnly ? 'No saved events on this page' : 'No matching events on this page'}
+              </h3>
               <p>
-                Try another search, or move to a different results page.
+                {savedOnly
+                  ? 'Saved events and filters apply to this page of the live event list.'
+                  : 'Try another search, or move to a different results page.'}
               </p>
             </div>
           )
         )}
 
-        {data && (
+        {data && data.pagination.totalPages > 0 && (
           <nav aria-label="Event pages" className="events-pagination events-pagination--bottom">
             <button
               aria-label="Previous events page"

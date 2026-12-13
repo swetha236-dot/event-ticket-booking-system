@@ -32,7 +32,7 @@ function renderLayout() {
   return render(
     <MemoryRouter initialEntries={['/events']}>
       <Routes>
-        <Route element={<AppLayout theme="dark" />} path="/events">
+        <Route element={<AppLayout />} path="/events">
           <Route element={<p>Event listing page</p>} index />
         </Route>
         <Route element={<p>Login page</p>} path="/login" />
@@ -46,7 +46,7 @@ function renderAdminLayout() {
     <MemoryRouter initialEntries={['/admin/dashboard']}>
       <Routes>
         <Route
-          element={<AppLayout theme="dark" variant="admin" />}
+          element={<AppLayout variant="admin" />}
           path="/admin"
         >
           <Route element={<p>Dashboard page</p>} path="dashboard" />
@@ -75,9 +75,11 @@ describe('AppLayout', () => {
     const navigation = within(
       screen.getByRole('navigation', { name: 'Customer navigation' }),
     )
-    expect(navigation.getByRole('link', { name: 'Events' })).toBeInTheDocument()
     expect(
-      navigation.getByRole('link', { name: 'My Bookings' }),
+      navigation.getByRole('link', { name: 'Explore events' }),
+    ).toBeInTheDocument()
+    expect(
+      navigation.getByRole('link', { name: 'My Tickets' }),
     ).toBeInTheDocument()
     expect(screen.getByText('Event listing page')).toBeInTheDocument()
 
@@ -100,7 +102,7 @@ describe('AppLayout', () => {
     renderAdminLayout()
 
     expect(
-      screen.getByRole('link', { name: 'Event Ticket Booking home' }),
+      screen.getByRole('link', { name: 'EVENTBOOK home' }),
     ).toHaveAttribute(
       'href',
       '/admin/dashboard',

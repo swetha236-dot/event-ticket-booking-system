@@ -1,0 +1,203 @@
+.customer-dashboard {
+  display: grid;
+  gap: 1.5rem;
+  padding: 1rem 0 2rem;
+}
+
+.customer-dashboard__welcome {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1.25rem;
+}
+
+.customer-dashboard__eyebrow {
+  margin: 0 0 0.45rem;
+  color: #a78bfa;
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.15em;
+}
+
+.customer-dashboard__welcome h1 {
+  margin: 0;
+  color: #f5f3ff;
+  font-size: clamp(2rem, 5vw, 3.2rem);
+  letter-spacing: -0.06em;
+}
+
+.customer-dashboard__welcome p:last-child {
+  margin: 0.5rem 0 0;
+  color: #a5b0c7;
+}
+
+.customer-dashboard__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+
+.customer-dashboard__stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.8rem;
+}
+
+.customer-dashboard__stats article {
+  display: grid;
+  gap: 0.35rem;
+  padding: 1.1rem;
+  border: 1px solid rgb(148 163 184 / 17%);
+  border-radius: 0.95rem;
+  background: #131c30;
+}
+
+.customer-dashboard__stats span {
+  color: #aab5cb;
+  font-size: 0.78rem;
+}
+
+.customer-dashboard__stats strong {
+  color: #f3f5ff;
+  font-size: 1.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.customer-dashboard__stats small {
+  color: #8491a8;
+  font-size: 0.68rem;
+  line-height: 1.45;
+}
+
+.customer-dashboard__section {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.customer-dashboard__section-heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.customer-dashboard__section-heading h2 {
+  margin: 0;
+  color: #edf2ff;
+  font-size: 1.3rem;
+  letter-spacing: -0.035em;
+}
+
+.customer-dashboard__section-heading > a {
+  color: #c4b5fd;
+  font-size: 0.78rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.customer-dashboard__booking-list,
+.customer-dashboard__event-list {
+  display: grid;
+  overflow: hidden;
+  border: 1px solid rgb(148 163 184 / 17%);
+  border-radius: 0.9rem;
+  background: #131c30;
+}
+
+.customer-dashboard__booking-list a,
+.customer-dashboard__event-list a {
+  display: flex;
+  min-height: 4.25rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.85rem 1rem;
+  color: #c4b5fd;
+}
+
+.customer-dashboard__booking-list a + a,
+.customer-dashboard__event-list a + a {
+  border-top: 1px solid rgb(148 163 184 / 13%);
+}
+
+.customer-dashboard__booking-list strong,
+.customer-dashboard__event-list strong,
+.customer-dashboard__booking-list small,
+.customer-dashboard__event-list small {
+  display: block;
+}
+
+.customer-dashboard__booking-list strong,
+.customer-dashboard__event-list strong {
+  color: #e8edf7;
+  font-size: 0.84rem;
+}
+
+.customer-dashboard__booking-list small,
+.customer-dashboard__event-list small {
+  margin-top: 0.25rem;
+  color: #96a3b9;
+  font-size: 0.72rem;
+}
+
+.customer-dashboard__empty,
+.customer-dashboard__state {
+  padding: 1.2rem;
+  border: 1px dashed rgb(148 163 184 / 22%);
+  border-radius: 0.85rem;
+  color: #9aa7bf;
+  background: rgb(17 25 43 / 70%);
+  font-size: 0.82rem;
+}
+
+.customer-dashboard__empty h3,
+.customer-dashboard__empty p {
+  margin: 0;
+}
+
+.customer-dashboard__empty h3 {
+  color: #e8edf7;
+}
+
+.customer-dashboard__empty p {
+  margin-top: 0.4rem;
+}
+
+.customer-dashboard__error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.8rem;
+  border: 1px solid rgb(255 122 138 / 26%);
+  border-radius: 0.8rem;
+  color: #ffc0c8;
+  background: rgb(180 35 50 / 8%);
+  font-size: 0.8rem;
+}
+
+.customer-dashboard__error p {
+  margin: 0 auto 0 0;
+}
+
+.customer-dashboard__error button {
+  min-height: 2.2rem;
+  padding: 0 0.65rem;
+  border: 1px solid rgb(255 122 138 / 30%);
+  border-radius: 0.6rem;
+  color: #ffe3e6;
+  background: transparent;
+  cursor: pointer;
+  font-size: 0.72rem;
+}
+
+@media (max-width: 650px) {
+  .customer-dashboard__welcome {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .customer-dashboard__stats {
+    grid-template-columns: 1fr;
+  }
+}

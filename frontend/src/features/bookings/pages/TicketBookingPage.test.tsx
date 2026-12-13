@@ -90,6 +90,10 @@ function renderBookingPage(path = `/events/${eventId}/book`) {
             />
             <Route element={<p>Event details destination</p>} path="/events/:eventId" />
             <Route element={<p>My bookings destination</p>} path="/my-bookings" />
+            <Route
+              element={<p>Ticket details destination</p>}
+              path="/my-bookings/:bookingId"
+            />
             <Route element={<p>Login destination</p>} path="/login" />
           </Routes>
         </MemoryRouter>
@@ -248,6 +252,9 @@ describe('TicketBookingPage', () => {
     expect(
       await screen.findByRole('heading', { name: 'Booking confirmed' }),
     ).toBeInTheDocument()
+    expect(screen.getByText('Booking reference')).toBeInTheDocument()
+    expect(screen.getByText('998')).toBeInTheDocument()
+    expect(screen.getByText(/No payment has been processed/)).toBeInTheDocument()
     expect(screen.getByText(bookingId)).toBeInTheDocument()
     expect(screen.getByText('Seats remaining')).toBeInTheDocument()
     expect(screen.getByText('1', { selector: 'dd' })).toBeInTheDocument()
@@ -382,7 +389,7 @@ describe('TicketBookingPage', () => {
     expect(bookEventTickets).not.toHaveBeenCalled()
   })
 
-  it('navigates to My Bookings from the confirmed booking experience', async () => {
+  it('navigates to the confirmed booking details', async () => {
     const user = userEvent.setup()
     vi.mocked(fetchEventById).mockResolvedValue(event)
     vi.mocked(bookEventTickets).mockResolvedValue(confirmedBooking)
@@ -392,11 +399,11 @@ describe('TicketBookingPage', () => {
       await screen.findByRole('button', { name: 'Confirm Booking' }),
     )
     await user.click(
-      await screen.findByRole('link', { name: 'View My Bookings' }),
+      await screen.findByRole('link', { name: 'View booking details' }),
     )
 
     expect(
-      await screen.findByText('My bookings destination'),
+      await screen.findByText('Ticket details destination'),
     ).toBeInTheDocument()
   })
 })

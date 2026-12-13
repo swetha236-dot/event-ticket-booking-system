@@ -29,6 +29,16 @@ describe('validateLogin', () => {
 })
 
 describe('validateRegistration', () => {
+  it('requires a confirmation password', () => {
+    expect(
+      validateRegistration({
+        ...validRegistration,
+        password: '',
+        confirmPassword: '',
+      }).confirmPassword,
+    ).toBe('Confirm your password.')
+  })
+
   it('enforces backend name, password, and confirmation rules', () => {
     expect(
       validateRegistration({

@@ -28,6 +28,47 @@
     linear-gradient(135deg, #1a2a46, #222044 58%, #112d42);
 }
 
+.event-card__visual-wrap {
+  position: relative;
+}
+
+.event-card__tools {
+  position: absolute;
+  z-index: 2;
+  top: 0.7rem;
+  right: 0.7rem;
+  display: flex;
+  gap: 0.4rem;
+}
+
+.event-card__tool {
+  display: grid;
+  width: 2.25rem;
+  height: 2.25rem;
+  place-items: center;
+  border: 1px solid rgb(255 255 255 / 27%);
+  border-radius: 50%;
+  color: #f8fafc;
+  background: rgb(11 16 32 / 72%);
+  cursor: pointer;
+  transition: background-color 140ms ease, transform 140ms ease;
+}
+
+.event-card__tool:hover {
+  transform: translateY(-1px);
+  background: rgb(139 92 246 / 85%);
+}
+
+.event-card__tool--active {
+  color: #fda4af;
+  background: rgb(11 16 32 / 88%);
+}
+
+.event-card__tool svg {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
 .event-card__visual::before {
   position: absolute;
   inset: 0;
@@ -112,6 +153,13 @@
   -webkit-line-clamp: 3;
 }
 
+.event-card__local-state {
+  min-height: 1rem;
+  margin: -0.55rem 0 0.6rem;
+  color: #89dfe9;
+  font-size: 0.68rem;
+}
+
 .event-card__details {
   display: grid;
   gap: 0.75rem;
@@ -157,6 +205,11 @@
 .event-card__detail--seats dd {
   color: #75e3ef;
   font-weight: 650;
+}
+
+.event-card__detail--price dd {
+  color: #e2d9ff;
+  font-weight: 700;
 }
 
 .event-card__action {

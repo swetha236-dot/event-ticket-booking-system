@@ -1,0 +1,213 @@
+.profile-page {
+  display: grid;
+  gap: 1.25rem;
+  max-width: 58rem;
+  margin: 0 auto;
+  padding: 1rem 0 2rem;
+}
+
+.profile-page__header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.3rem;
+}
+
+.profile-eyebrow {
+  margin: 0 0 0.55rem;
+  color: #a78bfa;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+}
+
+.profile-page__header h1 {
+  margin: 0;
+  color: #f5f3ff;
+  font-size: clamp(2rem, 5vw, 3rem);
+  letter-spacing: -0.06em;
+}
+
+.profile-page__header > p:last-child {
+  margin: 0.6rem 0 0;
+  color: #a5b0c7;
+  line-height: 1.6;
+}
+
+.profile-card {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  padding: clamp(1.2rem, 4vw, 2rem);
+  border: 1px solid rgb(139 92 246 / 25%);
+  border-radius: 1.1rem;
+  background:
+    radial-gradient(ellipse at 100% 0%, rgb(34 211 238 / 8%), transparent 40%),
+    #131c30;
+}
+
+.profile-card__avatar {
+  display: grid;
+  width: 5rem;
+  height: 5rem;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid rgb(196 181 253 / 38%);
+  border-radius: 50%;
+  color: #f5f3ff;
+  background: linear-gradient(140deg, #7c3aed, #0e7490);
+  font-size: 1.4rem;
+  font-weight: 750;
+}
+
+.profile-card__identity h2 {
+  margin: 0;
+  color: #f1f5ff;
+  font-size: 1.3rem;
+}
+
+.profile-card__identity > p:not(.profile-eyebrow) {
+  margin: 0.35rem 0;
+  color: #aab5cb;
+  overflow-wrap: anywhere;
+}
+
+.profile-card__role {
+  display: inline-flex;
+  margin-top: 0.3rem;
+  padding: 0.25rem 0.55rem;
+  border-radius: 999px;
+  color: #9de8ef;
+  background: rgb(34 211 238 / 11%);
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.profile-links {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.profile-link-card {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.85rem;
+  min-height: 5rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid rgb(148 163 184 / 17%);
+  border-radius: 0.9rem;
+  background: #131c30;
+  transition: border-color 140ms ease, transform 140ms ease;
+}
+
+.profile-link-card:hover {
+  transform: translateY(-1px);
+  border-color: rgb(139 92 246 / 45%);
+}
+
+.profile-link-card__icon {
+  display: grid;
+  width: 2.35rem;
+  height: 2.35rem;
+  place-items: center;
+  border-radius: 0.7rem;
+  color: #d7ceff;
+  background: rgb(139 92 246 / 15%);
+  font-size: 1.2rem;
+}
+
+.profile-link-card strong,
+.profile-link-card small {
+  display: block;
+}
+
+.profile-link-card strong {
+  color: #e8edf7;
+  font-size: 0.86rem;
+}
+
+.profile-link-card small {
+  margin-top: 0.3rem;
+  color: #96a3b9;
+  font-size: 0.75rem;
+  line-height: 1.45;
+}
+
+.profile-link-card > span:last-child {
+  color: #c4b5fd;
+}
+
+.profile-page__limitation,
+.notification-preferences__notice {
+  margin: 0;
+  padding: 0.9rem 1rem;
+  border: 1px solid rgb(34 211 238 / 20%);
+  border-radius: 0.8rem;
+  color: #aab5cb;
+  background: rgb(34 211 238 / 5%);
+  font-size: 0.8rem;
+  line-height: 1.6;
+}
+
+.notification-preferences {
+  overflow: hidden;
+  border: 1px solid rgb(148 163 184 / 17%);
+  border-radius: 1rem;
+  background: #131c30;
+}
+
+.notification-preference {
+  display: flex;
+  min-height: 5rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.2rem;
+}
+
+.notification-preference + .notification-preference {
+  border-top: 1px solid rgb(148 163 184 / 13%);
+}
+
+.notification-preference strong,
+.notification-preference small {
+  display: block;
+}
+
+.notification-preference strong {
+  color: #e8edf7;
+  font-size: 0.86rem;
+}
+
+.notification-preference small {
+  margin-top: 0.25rem;
+  color: #96a3b9;
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+
+.notification-preference input {
+  width: 2.8rem;
+  height: 1.5rem;
+  flex: 0 0 auto;
+  accent-color: #8b5cf6;
+  cursor: pointer;
+}
+
+@media (max-width: 500px) {
+  .profile-page__header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .profile-card {
+    align-items: flex-start;
+  }
+
+  .profile-card__avatar {
+    width: 3.8rem;
+    height: 3.8rem;
+  }
+}

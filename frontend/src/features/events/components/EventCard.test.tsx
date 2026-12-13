@@ -39,6 +39,6 @@ describe('EventCard', () => {
     expect(
       screen.getByRole('link', { name: 'View details for Future Summit' }),
     ).toHaveAttribute('href', '/events/event-1')
-    expect(screen.queryByText(/499/)).not.toBeInTheDocument()
+    expect(screen.getByText('499 per ticket')).toBeInTheDocument()
   })
 })
