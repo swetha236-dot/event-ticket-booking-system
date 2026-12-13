@@ -76,8 +76,17 @@ function App() {
               path="/admin/events"
               element={
                 <AdminPlaceholderPage
-                  message="Event management is coming next. The existing API currently lists upcoming events only."
-                  title="Manage events"
+                  message="Event listing and management controls will be implemented in a separate milestone. The backend supports admin-only event creation, updates, and soft cancellation."
+                  title="Manage Events"
+                />
+              }
+            />
+            <Route
+              path="/admin/events/create"
+              element={
+                <AdminPlaceholderPage
+                  message="The event creation form will be implemented in a separate milestone."
+                  title="Create Event"
                 />
               }
             />

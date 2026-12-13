@@ -1,7 +1,10 @@
+import axios from 'axios'
 import { useQuery } from '@tanstack/react-query'
-import { Link } from 'react-router-dom'
+import { useEffect } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { getApiErrorMessage } from '../../../lib/apiErrors'
-import { fetchUpcomingEvents } from '../../events/services/eventApi'
+import { useAuth } from '../../auth/context/useAuth'
+import { fetchAdminDashboardEvents } from '../services/adminDashboardApi'
 import './AdminDashboardPage.css'
 
 const eventDateFormatter = new Intl.DateTimeFormat(undefined, {
@@ -16,6 +19,9 @@ const eventTimeFormatter = new Intl.DateTimeFormat(undefined, {
 })
 
 export function AdminDashboardPage() {
+  const location = useLocation()
+  const navigate = useNavigate()
+  const { logout } = useAuth()
   const {
     data,
     error,
@@ -24,11 +30,27 @@ export function AdminDashboardPage() {
     refetch,
   } = useQuery({
     queryKey: ['events', 'upcoming', 1],
-    queryFn: () => fetchUpcomingEvents(1),
+    queryFn: fetchAdminDashboardEvents,
     retry: false,
   })
 
   const upcomingEvents = data?.events.slice(0, 3) ?? []
+
+  useEffect(() => {
+    if (isError && axios.isAxiosError(error) && error.response?.status === 401) {
+      logout()
+      navigate('/login', {
+        replace: true,
+        state: {
+          from: {
+            pathname: location.pathname,
+            search: location.search,
+            hash: location.hash,
+          },
+        },
+      })
+    }
+  }, [error, isError, location, logout, navigate])
 
   return (
     <section
@@ -108,6 +130,63 @@ export function AdminDashboardPage() {
         </article>
       </section>
 
+      <section
+        aria-labelledby="admin-dashboard-actions-title"
+        className="admin-dashboard-actions"
+      >
+        <div className="admin-dashboard-actions__heading">
+          <p className="admin-dashboard__eyebrow">GET STARTED</p>
+          <h2 id="admin-dashboard-actions-title">Quick actions</h2>
+        </div>
+        <div className="admin-dashboard-actions__grid">
+          <Link
+            className="admin-dashboard-action"
+            to="/admin/events/create"
+          >
+            <span
+              aria-hidden="true"
+              className="admin-dashboard-action__icon"
+            >
+              +
+            </span>
+            <span className="admin-dashboard-action__copy">
+              <strong>Create Event</strong>
+              <span>Open the event creation placeholder.</span>
+            </span>
+            <span aria-hidden="true" className="admin-dashboard-action__arrow">
+              →
+            </span>
+          </Link>
+          <Link className="admin-dashboard-action" to="/admin/events">
+            <span
+              aria-hidden="true"
+              className="admin-dashboard-action__icon admin-dashboard-action__icon--manage"
+            >
+              <svg fill="none" viewBox="0 0 24 24">
+                <path
+                  d="M5 6.75A1.75 1.75 0 0 1 6.75 5h10.5A1.75 1.75 0 0 1 19 6.75v10.5A1.75 1.75 0 0 1 17.25 19H6.75A1.75 1.75 0 0 1 5 17.25V6.75Z"
+                  stroke="currentColor"
+                  strokeWidth="1.6"
+                />
+                <path
+                  d="M8 9h8m-8 3h8m-8 3h5"
+                  stroke="currentColor"
+                  strokeLinecap="round"
+                  strokeWidth="1.6"
+                />
+              </svg>
+            </span>
+            <span className="admin-dashboard-action__copy">
+              <strong>Manage Events</strong>
+              <span>Open the event management placeholder.</span>
+            </span>
+            <span aria-hidden="true" className="admin-dashboard-action__arrow">
+              →
+            </span>
+          </Link>
+        </div>
+      </section>
+
       {isError && (
         <div className="admin-dashboard-state admin-dashboard-state--error" role="alert">
           <span aria-hidden="true" className="admin-dashboard-state__symbol">
@@ -118,7 +197,7 @@ export function AdminDashboardPage() {
             <p>
               {getApiErrorMessage(
                 error,
-                'The event service could not be reached. Please try again.',
+                'The event information could not be loaded. Please try again.',
               )}
             </p>
           </div>
@@ -150,13 +229,25 @@ export function AdminDashboardPage() {
         </div>
 
         {isPending && (
-          <div
-            aria-live="polite"
-            className="admin-dashboard-state admin-dashboard-state--loading"
-            role="status"
-          >
-            <span aria-hidden="true" className="admin-dashboard-state__spinner" />
-            <p>Loading upcoming events…</p>
+          <div aria-live="polite" className="admin-dashboard-loading" role="status">
+            <span className="admin-dashboard-visually-hidden">
+              Loading upcoming events…
+            </span>
+            {Array.from({ length: 3 }, (_, index) => (
+              <div
+                aria-hidden="true"
+                className="admin-dashboard-skeleton"
+                key={index}
+              >
+                <span className="admin-dashboard-skeleton__date" />
+                <span className="admin-dashboard-skeleton__details">
+                  <span />
+                  <span />
+                </span>
+                <span className="admin-dashboard-skeleton__availability" />
+                <span className="admin-dashboard-skeleton__action" />
+              </div>
+            ))}
           </div>
         )}
 

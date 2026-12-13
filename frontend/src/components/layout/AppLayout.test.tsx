@@ -41,6 +41,25 @@ function renderLayout() {
   )
 }
 
+function renderAdminLayout() {
+  return render(
+    <MemoryRouter initialEntries={['/admin/dashboard']}>
+      <Routes>
+        <Route
+          element={<AppLayout theme="dark" variant="admin" />}
+          path="/admin"
+        >
+          <Route element={<p>Dashboard page</p>} path="dashboard" />
+          <Route element={<p>Create Event placeholder</p>} path="events/create" />
+          <Route element={<p>Manage Events placeholder</p>} path="events" />
+          <Route element={<p>Bookings page</p>} path="bookings" />
+        </Route>
+        <Route element={<p>Login page</p>} path="/login" />
+      </Routes>
+    </MemoryRouter>,
+  )
+}
+
 afterEach(() => {
   cleanup()
   vi.clearAllMocks()
@@ -61,6 +80,54 @@ describe('AppLayout', () => {
       navigation.getByRole('link', { name: 'My Bookings' }),
     ).toBeInTheDocument()
     expect(screen.getByText('Event listing page')).toBeInTheDocument()
+
+    await userEventInstance.click(screen.getAllByText('Taylor Guest')[0])
+    expect(screen.getByText('taylor@example.com')).toBeVisible()
+    await userEventInstance.click(
+      screen.getAllByRole('button', { name: 'Sign out' })[0],
+    )
+
+    expect(authContext.logout).toHaveBeenCalledOnce()
+    expect(await screen.findByText('Login page')).toBeInTheDocument()
+  })
+
+  it('shows admin navigation, profile information, and signs the administrator out', async () => {
+    const userEventInstance = userEvent.setup()
+    vi.mocked(useAuth).mockReturnValue({
+      ...authContext,
+      user: { ...user, role: 'admin' },
+    })
+    renderAdminLayout()
+
+    expect(
+      screen.getByRole('link', { name: 'Event Ticket Booking home' }),
+    ).toHaveAttribute(
+      'href',
+      '/admin/dashboard',
+    )
+    const navigation = within(
+      screen.getByRole('navigation', { name: 'Administrator navigation' }),
+    )
+    expect(navigation.getByRole('link', { name: 'Dashboard' })).toHaveAttribute(
+      'href',
+      '/admin/dashboard',
+    )
+    expect(
+      navigation.getByRole('link', { name: 'Create Event' }),
+    ).toHaveAttribute('href', '/admin/events/create')
+    expect(
+      navigation.getByRole('link', { name: 'Manage Events' }),
+    ).toHaveAttribute('href', '/admin/events')
+    expect(screen.getByText('Dashboard page')).toBeInTheDocument()
+
+    await userEventInstance.click(
+      navigation.getByRole('link', { name: 'Create Event' }),
+    )
+    expect(screen.getByText('Create Event placeholder')).toBeInTheDocument()
+    await userEventInstance.click(
+      navigation.getByRole('link', { name: 'Manage Events' }),
+    )
+    expect(screen.getByText('Manage Events placeholder')).toBeInTheDocument()
 
     await userEventInstance.click(screen.getAllByText('Taylor Guest')[0])
     expect(screen.getByText('taylor@example.com')).toBeVisible()

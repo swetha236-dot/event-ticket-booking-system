@@ -22,7 +22,8 @@ const customerNavigation: NavigationItem[] = [
 
 const adminNavigation: NavigationItem[] = [
   { label: 'Dashboard', to: '/admin/dashboard', end: true },
-  { label: 'Manage events', to: '/admin/events' },
+  { label: 'Create Event', to: '/admin/events/create', end: true },
+  { label: 'Manage Events', to: '/admin/events', end: true },
   { label: 'Bookings', to: '/admin/bookings' },
 ]
 
