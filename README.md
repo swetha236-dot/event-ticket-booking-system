@@ -6,10 +6,13 @@ A full-stack web application for discovering events, booking tickets, and managi
 ## Tech Stack
 
 ### Frontend
-- React.js
-- JavaScript
-- HTML
-- CSS
+- React
+- TypeScript
+- Vite
+- Tailwind CSS
+- React Router DOM
+- Axios
+- TanStack Query
 
 ### Backend
 - Node.js
@@ -54,6 +57,18 @@ This project follows Test-Driven Development:
 ## Database
 
 MongoDB with Mongoose.
+
+## Running the Frontend
+
+```powershell
+cd frontend
+npm install
+Copy-Item .env.example .env
+npm run dev
+```
+
+The frontend reads the backend API base URL from `VITE_API_BASE_URL`. See
+`frontend/README.md` for build and lint commands.
 
 ## Project Status
 development in process
