@@ -4,11 +4,13 @@ import { TextField } from '../../../components/ui/TextField'
 interface PasswordFieldProps
   extends Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> {
   label: string
+  hint?: string
   error?: string
 }
 
 export function PasswordField({
   error,
+  hint,
   label,
   ...props
 }: PasswordFieldProps) {
@@ -20,6 +22,7 @@ export function PasswordField({
         {...props}
         className="password-field__input"
         error={error}
+        hint={hint}
         label={label}
         type={isVisible ? 'text' : 'password'}
       />

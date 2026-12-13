@@ -2,7 +2,12 @@ import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import type { ComponentType } from 'react'
-import { AdminRoute, ProtectedRoute, PublicRoute } from './RouteGuards'
+import {
+  AdminRoute,
+  HomeRoute,
+  ProtectedRoute,
+  PublicRoute,
+} from './RouteGuards'
 import { useAuth } from '../features/auth/context/useAuth'
 import type { AuthContextValue } from '../features/auth/context/AuthContext'
 import type { PublicUser } from '../features/auth/types/auth'
@@ -151,5 +156,34 @@ describe('public routes', () => {
     expect(
       screen.getByText('Current route: /my-bookings'),
     ).toBeInTheDocument()
+  })
+
+  it('sends an administrator from the home route to the admin dashboard', () => {
+    vi.mocked(useAuth).mockReturnValue({
+      ...unauthenticated,
+      user: admin,
+      isAuthenticated: true,
+    })
+
+    renderGuard(HomeRoute, '/')
+    expect(
+      screen.getByText('Current route: /admin/dashboard'),
+    ).toBeInTheDocument()
+  })
+
+  it('does not return a customer to a requested admin path', () => {
+    vi.mocked(useAuth).mockReturnValue({
+      ...unauthenticated,
+      user: customer,
+      isAuthenticated: true,
+    })
+
+    renderGuard(
+      PublicRoute,
+      '/login',
+      { from: { pathname: '/admin/dashboard' } },
+      '/login',
+    )
+    expect(screen.getByText('Current route: /events')).toBeInTheDocument()
   })
 })

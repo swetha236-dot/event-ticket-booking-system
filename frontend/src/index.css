@@ -149,6 +149,22 @@ summary:focus-visible {
   background: #f0efff;
 }
 
+.desktop-account,
+.mobile-menu__account {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.desktop-account__name {
+  max-width: 10rem;
+  overflow: hidden;
+  color: var(--color-muted);
+  font-size: 0.8rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .mobile-menu {
   display: none;
   position: relative;
@@ -195,6 +211,15 @@ summary:focus-visible {
 
 .mobile-menu__panel .nav-link {
   min-height: 2.8rem;
+}
+
+.mobile-menu__account {
+  justify-content: space-between;
+  margin-top: 0.25rem;
+  padding: 0.45rem 0.5rem 0 0.75rem;
+  border-top: 1px solid var(--color-line);
+  color: var(--color-muted);
+  font-size: 0.8rem;
 }
 
 .site-main {
@@ -690,6 +715,10 @@ summary:focus-visible {
   }
 
   .desktop-nav {
+    display: none;
+  }
+
+  .desktop-account {
     display: none;
   }
 

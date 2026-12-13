@@ -67,6 +67,13 @@ export function validateLogin(
   return result.success ? {} : getFieldErrors<LoginFormValues>(result.error.issues)
 }
 
+export function toLoginCredentials(
+  values: LoginFormValues,
+): { email: string; password: string } {
+  const { email, password } = loginSchema.parse(values)
+  return { email, password }
+}
+
 export function validateRegistration(
   values: RegistrationFormValues,
 ): FormErrors<RegistrationFormValues> {

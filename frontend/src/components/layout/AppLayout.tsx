@@ -1,6 +1,8 @@
 import { useRef } from 'react'
-import { NavLink, Outlet } from 'react-router-dom'
+import { NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { Button } from '../ui/Button'
 import { BrandLink } from './BrandLink'
+import { useAuth } from '../../features/auth/context/useAuth'
 
 interface NavigationItem {
   label: string
@@ -47,9 +49,15 @@ function NavigationLinks({
 
 export function AppLayout({ variant = 'customer' }: AppLayoutProps) {
   const mobileMenu = useRef<HTMLDetailsElement>(null)
+  const navigate = useNavigate()
+  const { logout, user } = useAuth()
   const isAdmin = variant === 'admin'
   const navigation = isAdmin ? adminNavigation : customerNavigation
   const navigationLabel = isAdmin ? 'Administrator' : 'Customer'
+  const handleSignOut = () => {
+    logout()
+    navigate('/login', { replace: true })
+  }
 
   return (
     <div className="app-shell">
@@ -64,6 +72,12 @@ export function AppLayout({ variant = 'customer' }: AppLayoutProps) {
           <nav aria-label={`${navigationLabel} navigation`} className="desktop-nav">
             <NavigationLinks items={navigation} />
           </nav>
+          <div className="desktop-account">
+            <span className="desktop-account__name">{user?.name}</span>
+            <Button onClick={handleSignOut} variant="quiet">
+              Sign out
+            </Button>
+          </div>
           <details className="mobile-menu" ref={mobileMenu}>
             <summary className="mobile-menu__trigger">
               <span>Menu</span>
@@ -76,15 +90,26 @@ export function AppLayout({ variant = 'customer' }: AppLayoutProps) {
                 />
               </svg>
             </summary>
-            <nav
-              aria-label={`${navigationLabel} mobile navigation`}
-              className="mobile-menu__panel"
-            >
-              <NavigationLinks
-                items={navigation}
-                onNavigate={() => mobileMenu.current?.removeAttribute('open')}
-              />
-            </nav>
+            <div className="mobile-menu__panel">
+              <nav aria-label={`${navigationLabel} mobile navigation`}>
+                <NavigationLinks
+                  items={navigation}
+                  onNavigate={() => mobileMenu.current?.removeAttribute('open')}
+                />
+              </nav>
+              <div className="mobile-menu__account">
+                <span>{user?.name}</span>
+                <Button
+                  onClick={() => {
+                    mobileMenu.current?.removeAttribute('open')
+                    handleSignOut()
+                  }}
+                  variant="quiet"
+                >
+                  Sign out
+                </Button>
+              </div>
+            </div>
           </details>
         </div>
       </header>

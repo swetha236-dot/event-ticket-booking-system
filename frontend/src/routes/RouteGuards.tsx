@@ -163,3 +163,25 @@ export function AdminRoute() {
 
   return <Outlet />
 }
+
+export function HomeRoute() {
+  const { isAuthenticated, isLoading, initializationError, retryInitialization, user } =
+    useAuth()
+
+  if (isLoading) {
+    return <SessionLoading />
+  }
+
+  if (initializationError) {
+    return (
+      <SessionError error={initializationError} retry={retryInitialization} />
+    )
+  }
+
+  return (
+    <Navigate
+      replace
+      to={isAuthenticated && user ? getHomeLocation(user) : '/login'}
+    />
+  )
+}

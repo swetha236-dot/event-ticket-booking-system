@@ -1,7 +1,33 @@
-import { Link, Navigate, Route, Routes } from 'react-router-dom'
+import { Link, Route, Routes } from 'react-router-dom'
 import { AppLayout } from './components/layout/AppLayout'
 import { EventsPage } from './features/events/pages/EventsPage'
 import { MyBookingsPage } from './features/bookings/pages/MyBookingsPage'
+import { LoginPage } from './features/auth/pages/LoginPage'
+import { RegisterPage } from './features/auth/pages/RegisterPage'
+import {
+  AdminRoute,
+  HomeRoute,
+  ProtectedRoute,
+  PublicRoute,
+} from './routes/RouteGuards'
+
+function AdminPlaceholderPage({
+  title,
+  message,
+}: {
+  title: string
+  message: string
+}) {
+  return (
+    <section aria-labelledby="admin-placeholder-title" className="page-section">
+      <p className="eyebrow">ADMINISTRATION</p>
+      <h1 className="page-title" id="admin-placeholder-title">
+        {title}
+      </h1>
+      <p className="page-description">{message}</p>
+    </section>
+  )
+}
 
 function NotFoundPage() {
   return (
@@ -21,11 +47,48 @@ function NotFoundPage() {
 function App() {
   return (
     <Routes>
-      <Route path="/" element={<Navigate to="/events" replace />} />
-      <Route element={<AppLayout />}>
-        <Route path="/events" element={<EventsPage />} />
-        <Route path="/my-bookings" element={<MyBookingsPage />} />
+      <Route element={<PublicRoute />}>
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
       </Route>
+      <Route element={<ProtectedRoute />}>
+        <Route element={<AppLayout />}>
+          <Route path="/events" element={<EventsPage />} />
+          <Route path="/my-bookings" element={<MyBookingsPage />} />
+        </Route>
+        <Route element={<AdminRoute />}>
+          <Route element={<AppLayout variant="admin" />}>
+            <Route
+              path="/admin/dashboard"
+              element={
+                <AdminPlaceholderPage
+                  message="Dashboard data will be shown when supported admin statistics are available."
+                  title="Dashboard"
+                />
+              }
+            />
+            <Route
+              path="/admin/events"
+              element={
+                <AdminPlaceholderPage
+                  message="Event management is coming next. The existing API currently lists upcoming events only."
+                  title="Manage events"
+                />
+              }
+            />
+            <Route
+              path="/admin/bookings"
+              element={
+                <AdminPlaceholderPage
+                  message="The backend does not currently expose an administrator bookings endpoint."
+                  title="Manage bookings"
+                />
+              }
+            />
+          </Route>
+        </Route>
+      </Route>
+      <Route path="/" element={<HomeRoute />} />
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
   )
