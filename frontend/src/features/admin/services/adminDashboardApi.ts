@@ -1,24 +1,12 @@
 import { z } from 'zod'
-import { fetchUpcomingEvents } from '../../events/services/eventApi'
+import {
+  fetchUpcomingEvents,
+  publicEventSchema,
+} from '../../events/services/eventApi'
 import type { UpcomingEventsPage } from '../../events/types/event'
 
-const publicEventSchema = z.object({
-  id: z.string().min(1),
-  title: z.string().min(1),
-  description: z.string(),
-  date: z.string().datetime(),
-  location: z.string().min(1),
-  ticketPrice: z.number().nonnegative(),
-  totalSeats: z.number().int().positive(),
-  availableSeats: z.number().int().nonnegative(),
-  status: z.literal('upcoming'),
-  createdBy: z.string().min(1),
-  createdAt: z.string().datetime(),
-  updatedAt: z.string().datetime(),
-})
-
 const dashboardEventsSchema = z.object({
-  events: z.array(publicEventSchema),
+  events: z.array(publicEventSchema.extend({ status: z.literal('upcoming') })),
   pagination: z.object({
     page: z.number().int().positive(),
     limit: z.number().int().positive(),

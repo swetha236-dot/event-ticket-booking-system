@@ -2,21 +2,83 @@ import { AxiosHeaders, type AxiosResponse } from 'axios'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { apiClient } from '../../../lib/apiClient'
 import {
+  type CreateEventEnvelope,
+  type CreateEventInput,
   EVENTS_PAGE_SIZE,
   type EventDetailsEnvelope,
   type PublicEvent,
   type UpcomingEventsEnvelope,
 } from '../types/event'
-import { fetchEventById, fetchUpcomingEvents } from './eventApi'
+import {
+  createEvent,
+  fetchEventById,
+  fetchUpcomingEvents,
+} from './eventApi'
 
 vi.mock('../../../lib/apiClient', () => ({
   apiClient: {
     get: vi.fn(),
+    post: vi.fn(),
   },
 }))
 
+const createEventInput: CreateEventInput = {
+  title: 'Tech Summit',
+  description: 'A day for technology teams.',
+  date: '2035-09-10T18:30:00.000Z',
+  location: 'North Hall',
+  ticketPrice: 499,
+  totalSeats: 200,
+}
+
+const createdEvent: PublicEvent = {
+  id: '67a1b2c3d4e5f60718293a4b',
+  ...createEventInput,
+  availableSeats: 200,
+  status: 'upcoming',
+  createdBy: '67a1b2c3d4e5f60718293a00',
+  createdAt: '2035-01-01T10:00:00.000Z',
+  updatedAt: '2035-01-01T10:00:00.000Z',
+}
+
 afterEach(() => {
   vi.clearAllMocks()
+})
+
+describe('createEvent', () => {
+  it('posts the exact create-event payload and returns the confirmed event', async () => {
+    const data: CreateEventEnvelope = {
+      success: true,
+      data: { event: createdEvent },
+    }
+    const apiResponse: AxiosResponse<CreateEventEnvelope> = {
+      config: { headers: new AxiosHeaders() },
+      data,
+      headers: new AxiosHeaders(),
+      status: 201,
+      statusText: 'Created',
+    }
+    vi.mocked(apiClient.post).mockResolvedValue(apiResponse)
+
+    await expect(createEvent(createEventInput)).resolves.toEqual(createdEvent)
+    expect(apiClient.post).toHaveBeenCalledOnce()
+    expect(apiClient.post).toHaveBeenCalledWith('/events', createEventInput)
+  })
+
+  it('rejects a malformed or unsuccessful response instead of reporting success', async () => {
+    const apiResponse: AxiosResponse<unknown> = {
+      config: { headers: new AxiosHeaders() },
+      data: { success: true, data: { event: { id: createdEvent.id } } },
+      headers: new AxiosHeaders(),
+      status: 201,
+      statusText: 'Created',
+    }
+    vi.mocked(apiClient.post).mockResolvedValue(apiResponse)
+
+    await expect(createEvent(createEventInput)).rejects.toThrow(
+      'The event service returned an invalid response.',
+    )
+  })
 })
 
 describe('fetchUpcomingEvents', () => {

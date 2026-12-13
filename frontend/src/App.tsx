@@ -5,6 +5,7 @@ import { EventsPage } from './features/events/pages/EventsPage'
 import { MyBookingsPage } from './features/bookings/pages/MyBookingsPage'
 import { TicketBookingPage } from './features/bookings/pages/TicketBookingPage'
 import { AdminDashboardPage } from './features/admin/pages/AdminDashboardPage'
+import { CreateEventPage } from './features/admin/pages/CreateEventPage'
 import { LoginPage } from './features/auth/pages/LoginPage'
 import { RegisterPage } from './features/auth/pages/RegisterPage'
 import {
@@ -83,12 +84,7 @@ function App() {
             />
             <Route
               path="/admin/events/create"
-              element={
-                <AdminPlaceholderPage
-                  message="The event creation form will be implemented in a separate milestone."
-                  title="Create Event"
-                />
-              }
+              element={<CreateEventPage />}
             />
             <Route
               path="/admin/bookings"

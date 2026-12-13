@@ -6,9 +6,14 @@ import {
   parseDashboardEvents,
 } from './adminDashboardApi'
 
-vi.mock('../../events/services/eventApi', () => ({
-  fetchUpcomingEvents: vi.fn(),
-}))
+vi.mock('../../events/services/eventApi', async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import('../../events/services/eventApi')>()
+  return {
+    ...actual,
+    fetchUpcomingEvents: vi.fn(),
+  }
+})
 
 const upcomingEvents: UpcomingEventsPage = {
   events: [

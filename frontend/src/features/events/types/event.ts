@@ -15,6 +15,22 @@ export interface PublicEvent {
   updatedAt: string
 }
 
+export interface CreateEventInput {
+  title: string
+  description: string
+  date: string
+  location: string
+  ticketPrice: number
+  totalSeats: number
+}
+
+export interface CreateEventEnvelope {
+  success: true
+  data: {
+    event: PublicEvent
+  }
+}
+
 export interface EventPagination {
   page: number
   limit: number
