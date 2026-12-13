@@ -48,21 +48,14 @@
   font-variant-numeric: tabular-nums;
   font-weight: 750;
   text-align: center;
+  transition:
+    color 150ms ease,
+    transform 150ms ease;
 }
 
-.ticket-quantity__value {
-  animation: ticket-quantity-pop 160ms ease-out;
-}
-
-@keyframes ticket-quantity-pop {
-  from {
-    opacity: 0.55;
-    transform: scale(0.9);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
+.ticket-quantity__value--even {
+  transform: scale(1.06);
+  color: #8ee3ef;
 }
 
 @media (prefers-reduced-motion: reduce) {

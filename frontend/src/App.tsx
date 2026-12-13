@@ -3,6 +3,7 @@ import { AppLayout } from './components/layout/AppLayout'
 import { EventDetailsPage } from './features/events/pages/EventDetailsPage'
 import { EventsPage } from './features/events/pages/EventsPage'
 import { MyBookingsPage } from './features/bookings/pages/MyBookingsPage'
+import { TicketBookingPage } from './features/bookings/pages/TicketBookingPage'
 import { LoginPage } from './features/auth/pages/LoginPage'
 import { RegisterPage } from './features/auth/pages/RegisterPage'
 import {
@@ -56,6 +57,10 @@ function App() {
         <Route element={<AppLayout theme="dark" />}>
           <Route path="/events" element={<EventsPage />} />
           <Route path="/events/:eventId" element={<EventDetailsPage />} />
+          <Route
+            path="/events/:eventId/book"
+            element={<TicketBookingPage />}
+          />
         </Route>
         <Route element={<AppLayout />}>
           <Route path="/my-bookings" element={<MyBookingsPage />} />

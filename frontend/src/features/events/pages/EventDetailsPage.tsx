@@ -5,6 +5,7 @@ import { Link, useParams } from 'react-router-dom'
 import { Badge } from '../../../components/ui/Badge'
 import { getApiErrorMessage } from '../../../lib/apiErrors'
 import { fetchEventById } from '../services/eventApi'
+import { getEventBookingUnavailableReason } from '../utils/eventBookingAvailability'
 import './EventDetailsPage.css'
 
 const objectIdPattern = /^[a-f\d]{24}$/i
@@ -191,15 +192,10 @@ export function EventDetailsPage() {
   }
 
   const eventDate = new Date(event.date)
-  const hasStarted = eventDate.getTime() <= (currentTime ?? dataUpdatedAt)
-  const bookingUnavailableReason =
-    event.status === 'cancelled'
-      ? 'This event has been cancelled and cannot be booked.'
-      : hasStarted
-        ? 'This event has already started and is no longer available to book.'
-        : event.availableSeats <= 0
-          ? 'This event is sold out.'
-          : null
+  const bookingUnavailableReason = getEventBookingUnavailableReason(
+    event,
+    currentTime ?? dataUpdatedAt,
+  )
 
   return (
     <div className="event-details-page">

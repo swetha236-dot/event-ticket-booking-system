@@ -35,8 +35,7 @@ export function TicketQuantitySelector({
       <output
         aria-label="Selected ticket quantity"
         aria-live="polite"
-        className="ticket-quantity__value"
-        key={value}
+        className={`ticket-quantity__value ticket-quantity__value--${value % 2 === 0 ? 'even' : 'odd'}`}
       >
         {value}
       </output>
