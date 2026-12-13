@@ -1,0 +1,745 @@
+Role
+Act as a Senior Business Analyst, Product Researcher, UX Researcher, and Competitive Intelligence Analyst.
+Project Context
+I am developing a Full-Stack Event Ticket Booking System as part of a software engineering TDD assessment.
+Technology stack:
+Frontend: React, TypeScript, Tailwind CSS
+Backend: Node.js, Express.js, TypeScript
+Database: MongoDB, Mongoose
+Authentication: JWT
+Architecture: Layered Modular Monolith
+Objective
+Conduct a detailed, evidence-based competitive analysis of three established event ticket booking platforms:
+BookMyShow – https://in.bookmyshow.com/
+Eventbrite – https://www.eventbrite.com/
+Ticketmaster – https://www.ticketmaster.com/
+Use ChatGPT and Perplexity for research assistance, but independently verify all findings using the competitors' actual websites, official help centres, product pages, policies, and documentation.
+Do not rely solely on AI-generated summaries, blogs, or third-party comparison articles.
+
+Actual Website Inspection
+Visit each competitor's actual website.
+Investigate the following areas:
+A. Event Discovery
+Homepage layout and navigation
+Event categories and search
+Search filters (location, date, category, price)
+Event listing presentation
+Event details page
+Availability and sold-out indicators
+B. User Features
+Registration and login
+User profile management
+Upcoming bookings
+Booking history
+Ticket access and downloads
+Notifications and confirmation emails
+C. Booking Workflow
+Document the complete booking journey:
+Discover an event.
+Select an event.
+View event details.
+Select ticket type and quantity.
+Enter attendee information.
+Review booking details.
+Complete payment or registration.
+Receive booking confirmation.
+Access the ticket.
+Identify the number of major steps, important validation points, and potential friction points wherever they can be verified.
+D. Cancellation and Refund
+Investigate:
+Can customers cancel bookings?
+Is cancellation available for all events?
+Are cancellation deadlines configurable?
+Are partial cancellations supported?
+What happens when an event is cancelled?
+What happens when an event is postponed?
+How are refunds processed?
+Are convenience or service fees refundable?
+Can tickets be transferred to another user?
+Are cancellation restrictions clearly communicated?
+Clearly distinguish platform-wide policies from event-specific or organizer-specific policies.
+E. User Experience (UX)
+Evaluate:
+Navigation simplicity
+Visual hierarchy
+Information clarity
+Booking experience
+Mobile responsiveness
+Accessibility
+Error messages
+Loading and empty states
+User feedback and confirmation
+Trust and transparency
+
+Competitive Comparison Matrix
+Create a detailed comparison table.
+Columns:
+Feature / Evaluation Criteria
+BookMyShow
+Eventbrite
+Ticketmaster
+Key Observation
+Include:
+Registration and authentication
+Event discovery
+Search and filtering
+Event details
+Ticket categories
+Ticket quantity selection
+Attendee information
+Booking confirmation
+Payment experience
+Ticket generation
+Booking history
+Booking cancellation
+Refund management
+Ticket transfer
+Admin/organizer management
+Event creation
+Event inventory management
+Sold-out handling
+Notifications
+Mobile experience
+Accessibility
+Error handling
+Use:
+Available
+Not Available
+Partially Available
+Event/Organizer Dependent
+Not Verified
+Never assume a feature is unavailable just because you could not find it.
+
+Booking Workflow Comparison
+For each competitor, create a step-by-step workflow.
+Compare:
+Customer actions
+Platform responses
+Validation requirements
+Confirmation mechanisms
+Potential failure scenarios
+Identify differences in the booking experience.
+
+Cancellation Workflow Comparison
+Document the cancellation process separately for each platform.
+Include:
+Cancellation eligibility
+User actions
+Platform response
+Refund eligibility
+Refund status tracking
+Edge cases
+Differentiate between cancelling a ticket, requesting a refund, transferring a ticket, and cancelling an event.
+
+Strengths and Weaknesses
+For each competitor, identify:
+Strengths:
+Features that improve customer experience
+Effective booking processes
+Useful administrative features
+Good UX decisions
+Weaknesses / Improvement Opportunities:
+Complex workflows
+Unclear information
+Booking friction
+Cancellation limitations
+Missing feedback or transparency
+Only identify weaknesses supported by observed evidence. Label subjective UX assessments as research observations rather than established facts.
+
+Key Findings and Insights
+Extract at least:
+5 important findings from the analysis.
+5 common industry practices.
+5 UX improvement opportunities.
+5 features worth considering for our system.
+Explain why each finding matters.
+
+Recommendations for Our Event Ticket Booking System
+Based on the research, recommend practical improvements for our application.
+Our system currently includes:
+Customer registration and login
+JWT authentication
+Admin-only event creation
+Upcoming event listings
+Event details
+Ticket booking
+Booking cancellation
+Seat inventory management
+Customer booking history
+Admin dashboard
+Event management
+For every recommendation, specify:
+Competitor evidence.
+Identified problem or opportunity.
+Proposed solution.
+Expected user benefit.
+Implementation priority (High / Medium / Low).
+Do not recommend features that are unnecessarily complex for the current project scope.
+
+Evidence and Source Documentation
+For every important finding:
+Provide the exact source URL.
+Mention the page or feature inspected.
+Include the relevant evidence or a concise paraphrase.
+Mention the date accessed.
+Identify whether the information came from an actual website, official help centre, or policy document.
+Prefer official sources.
+If an actual booking workflow requires login, payment, or a real transaction, do not pretend to have completed it. Document only the publicly observable stages and clearly identify what could not be verified.
+Do not invent screenshots, features, cancellation policies, workflows, or findings.
+
+Final Deliverables
+Produce the report in this structure:
+Executive Summary
+Research Methodology
+Competitor Profiles
+Individual Feature Analysis
+Competitive Comparison Matrix
+Booking Workflow Comparison
+Cancellation and Refund Comparison
+UX Analysis
+Competitor Strengths and Weaknesses
+Key Research Findings
+Recommendations for Our System
+Evidence and Reference Links
+Research Limitations
+Research Quality Requirements
+Use detailed tables wherever appropriate.
+Use professional, objective academic documentation language.
+Separate verified facts from assumptions and opinions.
+Do not fabricate information.
+Avoid generic descriptions.
+Include direct source links, not just website homepages.
+Make the analysis relevant to an actual software engineering project.
+Explain how research findings influence our system's requirements and design decisions.
+The final output must be suitable for inclusion in a professional Software Engineering Project Research and Design Document.
+
+
+Competitive Analysis: Event Ticket Booking Platforms
+BookMyShow · Eventbrite · Ticketmaster
+Prepared for: Full-Stack Event Ticket Booking System (TDD Assessment)
+Research date: 13 December 2026
+Analyst role: Senior Business Analyst / Product & UX Researcher / Competitive Intelligence
+
+1. Executive Summary
+This report examines three established ticketing platforms — BookMyShow (India), Eventbrite (global self-service events), and Ticketmaster (global primary ticketing) — to extract evidence-based requirements for a layered modular monolith built with React, TypeScript, Node.js, Express, MongoDB, and JWT authentication. The three platforms occupy distinct positions: BookMyShow is a high-volume, cinema-led discovery and booking engine; Eventbrite is an organizer-first self-service platform where refund rules are delegated to organizers; Ticketmaster is an inventory-heavy, organizer-controlled marketplace with strong ticket transfer capability.
+
+The most important finding for our project is that cancellation and refund behaviour is not a single platform rule — it is a policy engine. BookMyShow allows cancellation only for participating cinemas, with tiered refunds of 50–75% and non-refundable convenience fees. Eventbrite delegates refunds to organizers but enforces mandatory refunds when an event is cancelled within 45 days or postponed beyond 90 days without a new date. Ticketmaster states all sales are final and refunds occur only when the organizer authorizes them. This directly implies that our system needs configurable, event-level cancellation policy fields rather than a hard-coded refund rule.
+
+A second key finding is that ticket transfer is a first-class feature on mature platforms but absent or restricted on others. Ticketmaster supports free, account-to-account transfer of some or all tickets. BookMyShow supports M-Ticket transfer in limited windows (e.g., up to 48 hours before a match, or 24 hours before a show), while special-event tickets are explicitly non-transferable. Eventbrite's public help content centres on refunds rather than transfer, so transfer is marked "Not Verified" rather than assumed unavailable.
+
+For our assessment scope, the highest-value recommendations are: event-level cancellation policy configuration, a clear booking state machine (confirmed → cancelled → refunded), a visible sold-out/inventory indicator, downloadable/emailed ticket artefacts, and a transparent fee breakdown. Features such as seat-map rendering, dynamic pricing, resale marketplaces, and multi-organizer payouts are deliberately excluded as excessive for the current scope.
+
+2. Research Methodology
+Approach
+The analysis combined direct inspection of each competitor's public homepage with targeted review of official help-centre and policy articles. Search engines and AI tools were used only to locate official pages; every policy claim in this report is anchored to the competitor's own help centre or legal page.
+
+What was verified
+Homepage structure, event categories, and discovery entry points.
+
+Cancellation, refund, fee-refundability, and ticket-transfer rules from official help centres –.
+
+Published refund timelines and cancellation fee percentages where officially stated.
+
+What was not verified
+End-to-end booking with real payment, login, or personal data was not performed. No transaction was completed, and no account was created.
+
+Screens beyond the public homepage (seat maps, checkout, attendee forms) were not captured, so their exact field-level behaviour is marked "Not Verified" rather than assumed.
+
+Organizer-side admin dashboards are behind authenticated portals and were not inspected directly; their capabilities are inferred only where official documentation states them.
+
+Evidence classification used
+Label	Meaning
+Verified	Confirmed on the competitor's public site or official help centre
+Partially Verified	Supported by official documentation but not observed end-to-end
+Not Verified	Could not be confirmed; not treated as unavailable
+Research Observation	Analyst judgement on UX, explicitly subjective
+3. Competitor Profiles
+BookMyShow
+BookMyShow is an India-focused entertainment discovery and booking platform. Its homepage foregrounds movie titles and live events, with sections such as "The Best Of Live Events" and film listings including Avengers: Doomsday and Dune: Part Three. The platform's operational model is cinema-partner-led: cancellation eligibility and refund percentages vary by cinema, and the platform explicitly states that tickets are non-refundable once purchased except under applicable cancellation or rescheduling policy. It offers a wallet construct ("BMS Cash") and refunds to original payment source within 5–7 working days.
+
+Eventbrite
+Eventbrite is a self-service event platform where third-party organizers create and manage events. Its homepage is organized around category browsing (Nightlife, Performing & Visual Arts, Business, Food & Drink, etc.) and geographic discovery across US cities and states. The platform's defining characteristic is policy delegation: organizers set their own refund policies, and Eventbrite only intervenes in defined circumstances. Ticketing fees are non-refundable to buyers except when an event is cancelled or when a duplicate charge is refunded within seven days.
+
+Ticketmaster
+Ticketmaster is a large-scale primary ticketing marketplace spanning concerts, sports, arts and theatre, and family events, with official partnerships across the NFL, NBA, and NHL. Its homepage emphasizes verified tickets, trending searches, and category-led browsing. Ticketmaster operates on an "all sales are final" model, with refunds governed by Event Organizer authorization and refund windows. It provides a mature, free Ticket Transfer system allowing account holders to send some or all tickets to another Ticketmaster account.
+
+4. Individual Feature Analysis
+A. Event Discovery
+BookMyShow. The homepage leads with movie posters and live-event carousels, prioritizing currently trending entertainment over search. Discovery is content-led rather than filter-led on the landing page. The presence of film-language and format variants (e.g., multiple Hamilton or Dune listings) indicates that event detail pages carry venue, date, and format dimensions.
+
+Eventbrite. Discovery is category-and-location driven. The homepage exposes eight top-level categories and a large city/state directory, making geographic filtering a primary navigation axis rather than a secondary filter. This is a strong pattern for a multi-city events product.
+
+Ticketmaster. Discovery blends category browsing (Concerts, Sports, Arts & Theater, Family) with "Popular Near You" and "Trending Searches" modules. The homepage also carries editorial entertainment guides, indicating a content-marketing layer over the transactional core.
+
+Implication for our system. A homepage that separates "Upcoming Events" from category and location entry points will match all three patterns without requiring a recommendation engine.
+
+B. User Features
+Capability	BookMyShow	Eventbrite	Ticketmaster
+Registration / login	Verified (account required to accept M-Tickets) 
+Verified (account required to request refunds) 
+Verified (account required for transfer) 
+Booking history	Verified (orders section referenced for cancellation) 
+Verified ("Tickets" section) 
+Verified ("My Tickets" / "My Events") 
+Digital ticket access	Verified (M-Ticket in app/mobile web) 
+Partially Verified	Verified (mobile tickets) 
+Ticket transfer	Partially Available (event-dependent, time-windowed) 
+Not Verified	Verified (free, account-to-account) 
+Email/SMS confirmation	Verified (cancellation notices via email, SMS, or phone) 
+Partially Verified	Partially Verified
+BookMyShow's M-Ticket is explicitly account-bound: it can only be displayed on a mobile device through the app or mobile web while logged in, which is a meaningful design decision for fraud reduction.
+
+C. Booking Workflow (Publicly Observable Stages)
+Because no transaction was executed, the following represents the publicly documented journey. Steps marked † are inferred from platform documentation rather than directly observed.
+
+Discover — browse homepage carousels or categories.
+
+Select event — open the event detail page.
+
+View details — date, venue, language/format, price bands.
+
+Select ticket type and quantity — seat or tier selection.
+
+Sign in — account required before ticket acceptance or refund flows.
+
+Enter attendee details †.
+
+Review booking †.
+
+Pay — card, UPI/wallet (BookMyShow), or organizer payment processing (Eventbrite).
+
+Confirmation — email/SMS with booking reference.
+
+Access ticket — M-Ticket in app or emailed e-ticket.
+
+Verifiable validation points:
+
+Login is mandatory for M-Ticket display and acceptance.
+
+Cancellation is blocked when the cut-off time is exceeded, a monthly cancellation limit (three times) is exhausted, or offer/loyalty points were applied.
+
+Refund eligibility on Ticketmaster is gated by organizer authorization and an open refund window.
+
+Friction points supported by evidence:
+
+BookMyShow's non-refundable stance for general events creates post-purchase uncertainty.
+
+Ticketmaster's "all sales are final" default pushes users toward organizer-dependent outcomes.
+
+Eventbrite requires users to contact organizers directly for refunds, adding an off-platform step.
+
+D. Cancellation and Refund
+Question	BookMyShow	Eventbrite	Ticketmaster
+Can customers cancel?	Partially — only participating cinemas 
+Yes, if organizer enables refund requests 
+Only if organizer approves 
+Available for all events?	No — cinema-dependent 
+No — organizer-dependent 
+No — organizer-dependent 
+Deadlines configurable?	Yes — per-cinema cut-off 
+Yes — organizer policy 
+Yes — organizer refund window 
+Partial cancellation?	Not Verified	Not Verified	No — refunds apply to entire order if offered 
+Event cancelled by organizer	Full refund of ticket amount; convenience and delivery fees non-refundable 
+Mandatory refund if cancelled within 45 days 
+Refund to original payment method once funds received from organizer 
+Event postponed	Governed by rescheduling policy 
+Mandatory refund if postponed >90 days with no new date 
+Organizer-determined 
+Refund timeline	5–7 working days to source; ~2 hours to BMS Cash 
+Organizer responds within 5 business days 
+After organizer releases funds 
+Service fee refundable?	No — convenience and delivery fees non-refundable 
+No — except cancellation or duplicate charge 
+No — service/order fees non-refundable where refunds granted 
+Ticket transfer	Event-dependent; M-Ticket transfer in limited windows; special events non-transferable 
+Not Verified	Yes — free account-to-account transfer 
+Critical distinction. On all three platforms, cancelling a ticket, requesting a refund, transferring a ticket, and the organizer cancelling the event are four separate processes with different eligibility rules. Our system must model them as distinct state transitions, not as one "cancel" button.
+
+E. User Experience
+Dimension	Observation	Basis
+Navigation simplicity	BookMyShow prioritizes content over filters; Eventbrite and Ticketmaster prioritize category + location	Verified homepage structure 
+Visual hierarchy	All three use large poster/artist imagery with category rails	Verified 
+Information clarity	Fee non-refundability is disclosed, but only inside help-centre articles, not at checkout	Verified policy pages 
+Booking friction	Login-gated ticket access and organizer-mediated refunds add steps	Verified 
+Mobile responsiveness	All three maintain mobile web and native apps	Verified 
+Accessibility	Not Verified — no accessibility conformance statement reviewed	—
+Error handling	Monthly cancellation limit and cut-off errors are documented	Verified 
+Trust and transparency	Ticketmaster emphasizes "verified tickets"; BookMyShow discloses non-refundability	Verified 
+Subjective assessments above are research observations, not established facts.
+
+5. Competitive Comparison Matrix
+Feature / Evaluation Criteria	BookMyShow	Eventbrite	Ticketmaster	Key Observation
+Registration and authentication	Available 
+Available 
+Available 
+Account is the anchor for tickets and refunds
+Event discovery	Available 
+Available 
+Available 
+Content-led vs category-led vs hybrid
+Search and filtering	Available	Available	Available	Location/date/category are baseline
+Event details	Available	Available	Available	Venue, date, price tiers standard
+Ticket categories	Available	Available	Available	Tiered pricing universal
+Ticket quantity selection	Available	Available	Available	Standard quantity selector
+Attendee information	Not Verified	Not Verified	Not Verified	Behind checkout; not inspected
+Booking confirmation	Available 
+Available	Available	Email/SMS confirmation standard
+Payment experience	Available	Available 
+Available	Card/wallet/UPI variations
+Ticket generation	Available — M-Ticket 
+Available	Available — mobile ticket 
+Digital-first across all three
+Booking history	Available 
+Available 
+Available 
+Orders/tickets section
+Booking cancellation	Partially Available 
+Event/Organizer Dependent 
+Event/Organizer Dependent 
+Never universal
+Refund management	Partially Available 
+Event/Organizer Dependent 
+Event/Organizer Dependent 
+Organizer-mediated
+Ticket transfer	Event/Organizer Dependent 
+Not Verified	Available 
+Strongest on Ticketmaster
+Admin/organizer management	Available	Available	Available	Organizer portals exist
+Event creation	Available	Available 
+Available	Organizer-controlled
+Event inventory management	Available	Available	Available	Seat/quantity inventory
+Sold-out handling	Not Verified	Not Verified	Not Verified	Not confirmed from public pages
+Notifications	Available 
+Available 
+Available	Email/SMS/phone
+Mobile experience	Available 
+Available	Available 
+App + mobile web
+Accessibility	Not Verified	Not Verified	Not Verified	No conformance data reviewed
+Error handling	Available 
+Partially Available	Partially Available	Limits/cut-offs documented
+6. Booking Workflow Comparison
+BookMyShow
+Step	Customer Action	Platform Response	Validation
+1	Browse homepage carousels	Genre/category rails	None
+2	Open event	Detail page with shows	None
+3	Pick show/time	Seat or tier selection	Availability check
+4	Select quantity	Price recalculation	Max seat limit
+5	Sign in	Account gate	JWT-equivalent session
+6	Pay	Confirmation + M-Ticket issuance	Payment success
+7	Access ticket	M-Ticket in app, login required 
+Account binding
+Failure scenarios: payment failure, seat lock expiry, login session expiry before ticket display.
+
+Eventbrite
+Step	Customer Action	Platform Response	Validation
+1	Browse by category/city	Filtered event grid 
+None
+2	Open event	Detail + ticket types	None
+3	Select quantity	Order summary	Capacity check
+4	Enter attendee info	Registration form	Required fields
+5	Pay via Eventbrite Processing	Order confirmation	Payment success
+6	Access tickets	"Tickets" section 
+Login required
+Failure scenarios: organizer-set capacity reached, payment processor decline, refund request outside organizer policy.
+
+Ticketmaster
+Step	Customer Action	Platform Response	Validation
+1	Browse category/trending	Curated event modules 
+None
+2	Open event	Date/venue/price tiers	None
+3	Join queue (high demand)	Queue position	Queue token
+4	Select seats	Seat map + timer	Inventory lock
+5	Sign in	Account gate	Identity verification
+6	Pay	Order confirmation	Payment success
+7	Access/transfer	Mobile tickets + Transfer button 
+Transfer eligibility check
+Failure scenarios: queue timeout, seat lock release, transfer ineligibility (greyed-out button), refund window closed.
+
+Key difference. Ticketmaster inserts a queue and seat-lock layer absent from the other two, and its transfer step is a post-purchase workflow rather than part of booking. BookMyShow's differentiator is account-bound mobile ticket access; Eventbrite's is organizer-defined registration forms.
+
+7. Cancellation and Refund Comparison
+BookMyShow cancellation flow
+Customer opens the booking and selects Cancel booking.
+
+Chooses refund destination: original payment mode or BMS Cash.
+
+Platform applies the cinema's cancellation policy — typically 75%/70%/50% of base ticket price depending on timing.
+
+Refund to source in 5–7 working days; BMS Cash within 2 hours.
+
+Convenience and delivery fees remain non-refundable, even for organizer cancellations.
+
+Edge cases: monthly cancellation limit of three, offer/loyalty-point bookings, and cut-off expiry all block cancellation. Special-event tickets are non-transferable.
+
+Eventbrite cancellation flow
+Customer opens Tickets and selects Request a refund if the organizer enabled it.
+
+Organizer should respond within five business days.
+
+If denied or unanswered, the buyer may qualify under platform guarantees: event cancelled within 45 days, or postponed more than 90 days without a new date.
+
+Refunds only apply to payments processed through Eventbrite Payment Processing.
+
+Ticketing fees are returned only for cancellations or duplicate charges within seven days.
+
+Ticketmaster cancellation flow
+All sales are final; refunds require organizer authorization.
+
+If approved, a Request Refund button appears in the account.
+
+Refund applies to the entire order, not partial quantities.
+
+For cancelled events, no action is needed — refund is issued to the original payment method once funds arrive from the organizer.
+
+Service and order fees are non-refundable where refunds are granted.
+
+Separation of concepts:
+
+Cancel a ticket = user-initiated reversal, usually restricted.
+
+Request a refund = policy-driven money return, organizer-gated.
+
+Transfer a ticket = change of holder, not a refund (Ticketmaster free; BookMyShow windowed).
+
+Cancel an event = organizer action triggering automatic refunds.
+
+8. UX Analysis
+Navigation and hierarchy
+All three platforms use a familiar pattern: hero content, category rails, and location context. Eventbrite makes location a first-class navigation dimension through its city directory, while BookMyShow leads with active content. For a smaller product, a single "Upcoming Events" grid with category and city filters replicates the essential pattern without the complexity of editorial rails.
+
+Information clarity and transparency
+The most significant transparency gap across all three is that fee non-refundability is buried in help-centre articles rather than surfaced at checkout. This is a concrete UX opportunity: displaying "Convenience fee is non-refundable" inline at payment removes post-purchase surprise.
+
+Feedback and confirmation
+BookMyShow notifies users of cancellations via email, SMS, or phone, and Eventbrite commits to a five-business-day organizer response. Multi-channel confirmation is an established expectation, not a differentiator.
+
+Trust
+Ticketmaster's "verified tickets" positioning and BookMyShow's account-bound M-Ticket both reduce fraud risk by tying a ticket to an identity. Our JWT-based system can replicate the identity binding cheaply by embedding the user ID in the ticket record and validating it at retrieval.
+
+Loading, empty, and error states
+Documented error conditions include cancellation cut-off expiry, monthly limits, and offer-applied bookings on BookMyShow, and greyed-out transfer buttons on Ticketmaster when tickets are ineligible. These are strong candidates for explicit, human-readable error messages in our UI.
+
+9. Competitor Strengths and Weaknesses
+BookMyShow
+Strengths
+
+Fast, content-led discovery with strong visual hierarchy.
+
+Account-bound M-Ticket reduces screenshot-based fraud.
+
+Tiered, time-based cancellation refunds give users partial value recovery.
+
+Refund destination choice (source vs wallet) improves flexibility.
+
+Weaknesses / Opportunities
+
+General tickets are explicitly non-refundable, creating high purchase anxiety.
+
+Convenience and delivery fees are non-refundable even when the organizer cancels, which is a friction point users frequently raise.
+
+Cancellation is cinema-dependent, so the same user experience yields different outcomes across events.
+
+Eventbrite
+Strengths
+
+Organizer-defined refund policy gives flexibility for varied event types.
+
+Platform-level guarantees protect buyers when organizers are unresponsive.
+
+Category and city discovery scale well to large event volumes.
+
+Weaknesses / Opportunities
+
+Refund resolution depends on an off-platform conversation with the organizer.
+
+Five-business-day response expectations create uncertainty.
+
+Fee refunds are narrow, limited to cancellations and duplicate charges.
+
+Ticketmaster
+Strengths
+
+Free, account-to-account ticket transfer is a mature, well-documented feature.
+
+Automatic refunds for cancelled events require no user action.
+
+Strong category and editorial discovery infrastructure.
+
+Weaknesses / Opportunities
+
+"All sales are final" default limits user recourse.
+
+Refunds apply to the entire order, with no partial cancellation.
+
+Transfer eligibility is opaque until the user opens the order and finds a greyed-out button.
+
+10. Key Research Findings
+Five important findings
+Refund policy is event-level, not platform-level. All three platforms delegate cancellation and refund rules to organizers, cinemas, or event-specific terms. Why it matters: our data model needs a policy object per event, not a global constant.
+
+Fees are almost universally non-refundable. BookMyShow, Eventbrite, and Ticketmaster all exclude service or convenience fees from refunds, with narrow exceptions. Why it matters: fee disclosure must be explicit at checkout to avoid trust erosion.
+
+Transfer and refund are separate workflows. Ticketmaster treats transfer as a free identity hand-off; BookMyShow restricts it by event and time window. Why it matters: conflating them creates incorrect state transitions.
+
+Organizer cancellation triggers automatic refunds. Ticketmaster requires no user action for cancelled events, and BookMyShow processes full ticket refunds within a week. Why it matters: our admin "cancel event" action must cascade to all bookings.
+
+Account binding is the primary anti-fraud mechanism. BookMyShow's M-Ticket requires login to display, tying the ticket to a user identity. Why it matters: JWT-based ownership checks are sufficient for our scope.
+
+Five common industry practices
+Digital-first ticketing with app or mobile-web access.
+
+Email/SMS confirmation and cancellation notices.
+
+Login-gated booking history and ticket retrieval.
+
+Organizer-controlled event creation and inventory.
+
+Tiered or time-based refund percentages for eligible cancellations.
+
+Five UX improvement opportunities
+Surface fee non-refundability at checkout rather than only in help articles.
+
+Show sold-out and low-availability states directly on listing cards.
+
+Replace greyed-out transfer buttons with an explanatory tooltip.
+
+Provide in-app refund status tracking instead of email-only updates.
+
+Display cancellation deadlines on the booking confirmation screen.
+
+Five features worth considering for our system
+Event-level cancellation policy fields (deadline, refund percentage, fee treatment).
+
+Booking state machine with explicit transitions.
+
+Downloadable/emailable ticket with a unique reference.
+
+Admin-triggered event cancellation that cascades refunds.
+
+Capacity-aware sold-out indicator on listings.
+
+11. Recommendations for Our System
+#	Recommendation	Competitor Evidence	Problem / Opportunity	Proposed Solution	User Benefit	Priority
+1	Event-level cancellation policy	BookMyShow cinema-specific rules 
+; Eventbrite organizer-set policy 
+One global rule cannot represent varied events	Add cancellationDeadline, refundPercent, feeRefundable to Event schema	Predictable, fair outcomes per event	High
+2	Explicit booking state machine	Ticketmaster order-level refunds 
+; BookMyShow cancel vs event-cancel distinction 
+Ambiguity between cancelled, refunded, and transferred	Enum: CONFIRMED → CANCELLED → REFUND_PENDING → REFUNDED	Clear status visibility	High
+3	Transparent fee breakdown at checkout	Fees non-refundable across all three 
+Post-purchase surprise	Show itemised ticket price + convenience fee + total, with refund note	Trust and fewer disputes	High
+4	Sold-out and availability indicators	Availability checks implied in all booking flows 
+Users discover unavailability late	Compute availableSeats and render Sold Out / Few Left badges	Reduced dead-end clicks	High
+5	Ticket artefact with unique reference	M-Ticket and mobile ticket models 
+Users need proof of purchase	Generate booking reference + downloadable ticket view	Offline access	Medium
+6	Admin event cancellation cascade	Ticketmaster automatic refunds on cancellation 
+Manual per-booking handling is error-prone	Admin cancel action updates all related bookings to REFUND_PENDING	Operational efficiency	Medium
+7	Cancellation deadline enforcement	BookMyShow cut-off rules 
+Late cancellations create disputes	Server-side validation against cancellationDeadline	Consistent policy application	High
+8	Multi-channel confirmation hooks	Email/SMS notices 
+Users miss in-app updates	Email confirmation service abstraction (mockable in TDD)	Reliability and testability	Medium
+9	Ticket ownership validation	Account-bound M-Ticket 
+Ticket sharing and fraud	Verify JWT userId matches booking owner on retrieval	Security	High
+10	Booking history with status filters	Orders/Tickets sections 
+Users cannot find past bookings	Paginated history with status filter	Usability	Medium
+11	Ticket transfer (deferred)	Ticketmaster free transfer 
+Nice-to-have but adds identity complexity	Defer; design schema with holderId for future	Future-ready design	Low
+12	Seat-map selection (deferred)	Ticketmaster seat maps 
+High complexity for scope	Use quantity-based inventory instead	Scope control	Low
+Deliberately excluded as excessive for scope: dynamic/surge pricing, resale marketplace, multi-organizer payouts, queueing system, and native mobile apps. Each appears on mature platforms but would distort a TDD assessment focused on clean architecture and test coverage.
+
+12. Evidence and Reference Links
+#	Source	Page / Feature Inspected	Evidence	Type	Accessed
+1	
+in.bookmyshow.com
+Homepage	Movie and live-event carousels; "The Best Of Live Events"	Actual website	13 Dec 2026
+2	
+eventbrite.com
+Homepage	Eight categories; city and state discovery directory	Actual website	13 Dec 2026
+3	
+ticketmaster.com
+Homepage	Category rails, trending searches, league partnerships	Actual website	13 Dec 2026
+4	
+Eventbrite Help — Request a refund
+Refund policy	Organizer-set policy; 45-day cancellation and 90-day postponement guarantees	Official help centre	13 Dec 2026
+5	
+BookMyShow — Refund if cannot attend
+Refund policy	Non-refundable except under cancellation/rescheduling policy	Official help centre	13 Dec 2026
+6	
+BookMyShow — Cancellation of a ticket
+Cancellation flow	Refund to source or BMS Cash; 75/70/50% tiers	Official help centre	13 Dec 2026
+7	
+Ticketmaster — How do I request a refund
+Refund policy	All sales final; organizer authorization; entire-order refunds	Official help centre	13 Dec 2026
+8	
+BookMyShow — Refund if can't attend event
+Event refund policy	No cancellation or refund; no exceptions	Official help centre	13 Dec 2026
+10	
+Ticketmaster — Purchase Policy
+Cancelled events	Automatic refund to original payment method	Policy document	13 Dec 2026
+11	
+BookMyShow Support Home
+Cancellation exceptions	Cut-off, monthly limit of 3, offer/loyalty blocks	Official help centre	13 Dec 2026
+14	BookMyShow — Refund against cancelled booking	Refund timelines	2 hours to wallet; 5–7 days to source	Official help centre	13 Dec 2026
+15	
+Ticketmaster — Refund eligibility
+Refund eligibility	Organizer policy and refund window govern	Official help centre	13 Dec 2026
+17	
+BookMyShow — PVR Cancellation
+Cinema cancellation	25% fee if cancelled 2+ hours prior	Official help centre	13 Dec 2026
+18	
+BookMyShow — Show cancelled refund
+Organizer cancellation	Full refund in 5–7 working days	Official help centre	13 Dec 2026
+19	
+Ticketmaster — How Ticket Transfer works
+Transfer	Free transfer of some or all tickets	Official help centre	13 Dec 2026
+20	
+Ticketmaster — How do I transfer tickets
+Transfer UI	Greyed-out button when ineligible	Official help centre	13 Dec 2026
+21	
+BookMyShow — M-Ticket
+Digital ticket	Account-bound, app/mobile-web only	Official help centre	13 Dec 2026
+23	
+BookMyShow — Transfer to someone else
+Special events	Tickets non-transferable	Official help centre	13 Dec 2026
+25	
+BookMyShow — Are tickets transferable
+Transfer window	Transfer up to 48 hours before match	Official help centre	13 Dec 2026
+29	
+BookMyShow — Transfer M-Ticket
+Transfer window	Available 24 hours before show	Official help centre	13 Dec 2026
+34	
+BookMyShow — Event cancelled
+Organizer cancellation	Email/SMS/phone notice; fees non-refundable	Official help centre	13 Dec 2026
+37	Eventbrite — Is the Ticketing Fee refundable	Fee policy	Non-refundable except cancellation or duplicate charge	Official help centre	13 Dec 2026
+47	
+Ticketmaster — Refund eligibility (SE)
+Fee policy	Service/order fees non-refundable where refunds granted	Official help centre	13 Dec 2026
+13. Research Limitations
+No transaction was completed. Checkout, payment, attendee forms, and post-purchase screens were not exercised, so their field-level behaviour is marked "Not Verified" rather than assumed absent.
+
+Organizer/admin portals were not accessed. Event creation, inventory dashboards, and payout configuration are behind authentication and are described only where official documentation confirms them.
+
+Accessibility was not assessed. No WCAG conformance statements or assistive-technology tests were reviewed for any platform.
+
+Sold-out handling is unverified. Listing-card behaviour for sold-out events could not be confirmed from public pages and is therefore marked "Not Verified," not "Not Available."
+
+Regional variation exists. Ticketmaster policies differ by country domain (US, UK, Canada, UAE, Singapore, Sweden), and BookMyShow policies vary by cinema and event type. Findings reflect the specific pages cited.
+
+Eventbrite ticket transfer could not be confirmed either way and is recorded as "Not Verified" per the instruction not to assume unavailability.
+
+Subjective UX judgements in Section 8 are labelled research observations and should not be treated as measured usability findings.
+
+This analysis is structured for direct inclusion in a Software Engineering Project Research and Design Document. The central design consequence is that cancellation, refund, transfer, and event-cancellation must be modelled as four distinct domain operations with event-level policy configuration, which will materially shape the Event and Booking schemas, the service-layer validation rules, and the TDD test matrix.
+
+Competitive UX audit: Ticketmaster vs BookMyShow vs Eventbrite booking flows, seat selection, and checkout friction points
+Computer
+Full-Stack Event Booking BRD: user personas, seat-map architecture, refund state machines, and payment integration matrix
+Computer
+Map out the user persona and journey map
+Define the database schemas for events and bookings
+Outline the TDD test matrix for core booking flows
+
+

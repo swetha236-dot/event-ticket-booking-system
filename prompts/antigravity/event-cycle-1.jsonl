@@ -1,0 +1,341 @@
+Implement Events Module Using Strict TDD
+I am developing an Event Ticket Booking System for the Incubyte TDD Kata assessmentExisting Technology Stack
+
+- Backend: Node.js + Express.js + TypeScript
+- Database: MongoDB + Mongoose
+- Authentication: JWT
+- Password hashing: bcrypt / Argon2
+- Validation: Zod
+- Testing: Jest + Supertest
+The authentication module is already implemented. Reuse the existing authentication architecture, middleware, conventions, and coding standards.
+
+Objective
+Implement the Events Module using strict Test-Driven Development (TDD).
+
+Mandatory TDD Rules
+Follow RED → GREEN → REFACTOR for every individual behavior.
+
+1. RED: Write a test for one behavior before implementing it.
+2. Run the test and verify that it fails for the expected reason.
+3. GREEN: Write the minimum production code required to pass the test.
+4. Run the test again and verify that it passes.
+5. REFACTOR: Improve code quality while keeping all tests green.
+6. Run relevant regression tests.
+7. Only then move to the next behavior.
+**Important restrictions:**
+
+- Never implement production code before its corresponding test.
+- Never write multiple tests and implement all their functionality together.
+- Never assume a test failed. Actually execute it and show the result.
+- Never modify or delete existing tests merely to make implementation pass.
+- Never claim RED → GREEN → REFACTOR unless the actual test execution proves it.
+- Do not overwrite existing authentication functionality.
+
+Functional Requirement Event Creation
+
+- Only authenticated administrators can create events.
+- Normal users must receive HTTP 403.
+- Unauthenticated users must receive HTTP 401.
+- Validate event title, description, date, location, ticket price, and total seat capacity.
+- Reject invalid event data.
+- Reject events with past dates.
+- Store valid events in MongoDB.
+
+### Event Listing
+
+- Authenticated and unauthenticated users can view upcoming events.
+- Return only upcoming events.
+- Exclude cancelled events if cancellation is supported.
+- Return appropriate responses when no events exist.
+- Support pagination if appropriate.
+
+### Event Details
+
+- Users can retrieve an event using its ID.
+- Return HTTP 404 for nonexistent events.
+- Handle invalid MongoDB ObjectIds appropriately.
+
+## Expected Architecture
+Follow the existing modular backend architecture:
+
+- models/event.model.ts
+- validators/event.validator.ts
+- services/event.service.ts
+- controllers/event.controller.ts
+- routes/event.routes.ts
+Tests should be organized under:
+
+- tests/events/event.test.ts
+Do not create unnecessary files or duplicate existing utilities.
+
+## Instructions for Every TDD Cycle
+For each behavior, show:
+
+1. Requirement being implemented.
+2. Test case.
+3. Test code.
+4. Command executed.
+5. Actual RED output.
+6. Minimum implementation.
+7. Actual GREEN output.
+8. Refactoring, if necessary.
+9. Git commit recommendation.
+Explain the purpose of each important code change in beginner-friendly language.
+
+## Git Requirements
+
+- Keep the repository clean and organized.
+- Do not commit `.env` or credentials.
+- Follow the existing AI co-author commit trailer requirement.
+- Keep test and production changes traceable.
+- Do not claim that Git history proves TDD if the commits do not independently establish the sequence.
+
+## AI Transparency Requirement
+This assessment requires original, unedited AI conversation exports in the root `prompts/` folder.
+
+Do not summarize or fabricate conversation history. Preserve the actual conversation exports separately.
+
+## Starting Instruction
+First inspect the existing backend folder structure, authentication implementation, middleware, test configuration, and Git status.
+
+Do not modify any files yet.
+
+Report:
+
+1. Existing architecture.
+2. Reusable authentication components.
+3. Existing testing setup.
+4. Potential conflicts or missing dependencies.
+5. Recommended first Events test.
+Wait for confirmation before proceeding with the first test.
+
+The priority is genuine TDD, clean architecture, security, readable code, and a working application.
+
+
+
+Ran inspect backend structure and Git status
+
+I have inspected the backend structure, authentication implementation, test setup, and Git status without modifying any files.
+
+### 1. Existing Architecture
+- **Stack & Module System**: Node.js + Express 5 + TypeScript (`"type": "module"`, `NodeNext` resolution using `.js` import extensions in `src/`), Mongoose (MongoDB), Zod v4, `jsonwebtoken`, `bcryptjs`.
+- **Layered Backend Structure** under `backend/src/`:
+  - [app.ts](file:///c:/Users/Home/OneDrive/Desktop/event%20ticket%20booking%20system/backend/src/app.ts): Configures `cors()`, `express.json()`, `/api/auth`, `/health`, and a centralized JSON `errorHandler` (handles malformed JSON `400` and fallback `500`).
+  - [server.ts](file:///c:/Users/Home/OneDrive/Desktop/event%20ticket%20booking%20system/backend/src/server.ts) & [database.ts](file:///c:/Users/Home/OneDrive/Desktop/event%20ticket%20booking%20system/backend/src/config/database.ts): Startup and MongoDB connection.
+  - [models/user.model.ts](file:///c:/Users/Home/OneDrive/Desktop/event%20ticket%20booking%20system/backend/src/models/user.model.ts): User schema (`name`, `email`, `passwordHash`, `role` in `['user', 'admin']`, `toJSON` strips `passwordHash`).
+  - [validators/auth.validator.ts](file:///c:/Users/Home/OneDrive/Desktop/event%20ticket%20booking%20system/backend/src/validators/auth.validator.ts): Zod `.strict()` schemas + `validateBody` middleware returning `400` `{ success: false, message: 'Request validation failed.', errors }`.
+  - [services/auth.service.ts](file:///c:/Users/Home/OneDrive/Desktop/event%20ticket%20booking%20system/backend/src/services/auth.service.ts): Business logic + `AuthError(message, statusCode)`.
+  - [controllers/auth.controller.ts](file:///c:/Users/Home/OneDrive/Desktop/event%20ticket%20booking%20system/backend/src/controllers/auth.controller.ts): Thin Express handlers returning `{ success: true, data }` or forwarding errors.
+  - [middleware/auth.middleware.ts](file:///c:/Users/Home/OneDrive/Desktop/event%20ticket%20booking%20system/backend/src/middleware/auth.middleware.ts): Bearer JWT verification middleware.
+  - [routes/auth.routes.ts](file:///c:/Users/Home/OneDrive/Desktop/event%20ticket%20booking%20system/backend/src/routes/auth.routes.ts): Mounted at `/api/auth`.
+- **Git Status**: On `main` (latest commit `595caac`), `backend/` is clean; root `package.json` and `package-lock.json` remain untouched and untracked.
+
+### 2. Reusable Authentication Components
+- **`authMiddleware`** ([auth.middleware.ts](file:///c:/Users/Home/OneDrive/Desktop/event%20ticket%20booking%20system/backend/src/middleware/auth.middleware.ts)): Validates `Authorization: Bearer <token>` (HS256), rejects missing/invalid/expired tokens or blank `sub` claims with `401`, and sets `res.locals.userId` and `res.locals.userRole`.
+- **`User` model & `UserRole`** ([user.model.ts](file:///c:/Users/Home/OneDrive/Desktop/event%20ticket%20booking%20system/backend/src/models/user.model.ts)): Provides `'user' | 'admin'` role types and `ObjectId` references (e.g., `createdBy`).
+- **`getJwtSecret`** ([auth.service.ts](file:///c:/Users/Home/OneDrive/Desktop/event%20ticket%20booking%20system/backend/src/services/auth.service.ts)): Reusable in tests or auth utilities for signing admin/user test tokens.
+- **Validation & error conventions**: The `validateBody` middleware pattern in [auth.validator.ts](file:///c:/Users/Home/OneDrive/Desktop/event%20ticket%20booking%20system/backend/src/validators/auth.validator.ts) and `{ success, message, data/errors }` response envelope can be reused directly.
+
+### 3. Existing Testing Setup
+- **Framework**: **Vitest `^5.1.2`** configured in [vitest.config.ts](file:///c:/Users/Home/OneDrive/Desktop/event%20ticket%20booking%20system/backend/vitest.config.ts) (`environment: 'node'`, `setupFiles: ['./tests/setup.ts']`).
+- **HTTP & DB Isolation**: **Supertest `^7.3.2`** + **MongoDB Memory Server `^12.0.0`** in [setup.ts](file:///c:/Users/Home/OneDrive/Desktop/event%20ticket%20booking%20system/backend/tests/setup.ts) (auto-uses local `mongod.exe` on Windows when present, sets test `JWT_SECRET`/`JWT_EXPIRES_IN`, and clears all collections in `afterEach`).
+- **Current Suite**: `npm test` (`vitest run`) runs [auth.routes.test.ts](file:///c:/Users/Home/OneDrive/Desktop/event%20ticket%20booking%20system/backend/tests/auth.routes.test.ts) (`24 passed (24)`), and will automatically pick up `tests/events/event.test.ts`.
+
+### 4. Potential Conflicts or Missing Dependencies
+- **Testing Framework Note**: The prompt mentions `Jest + Supertest` and `bcrypt / Argon2`, whereas the actual project uses **Vitest + Supertest** and **`bcryptjs`**. I will keep **Vitest** (not replace it with Jest) so all tests run uniformly via `npm test`.
+- **Missing Role Guard Middleware**: `authMiddleware` sets `res.locals.userRole`, but there is no `requireAdmin` / role-authorization middleware yet to return HTTP `403` for non-admin users.
+- **Private `validateBody` Helper**: `validateBody` in [auth.validator.ts](file:///c:/Users/Home/OneDrive/Desktop/event%20ticket%20booking%20system/backend/src/validators/auth.validator.ts) is not yet exported; we can extract/export it during a refactor cycle instead of duplicating validation boilerplate in `event.validator.ts`.
+- **Dependencies**: All required packages (`express`, `mongoose`, `zod`, `jsonwebtoken`, `vitest`, `supertest`, `mongodb-memory-server`) are already installed—no new dependencies are needed.
+
+### 5. Recommended First Events Test
+- **First Test (`tests/events/event.test.ts`)**:
+  - **Requirement**: Unauthenticated users attempting `POST /api/events` must receive HTTP `401`.
+  - **Why first**: It establishes `tests/events/event.test.ts`, verifies `POST /api/events` fails with `404` (**RED**) because the `/api/events` route does not exist yet, and lets us wire `routes/event.routes.ts` onto `/api/events` in [app.ts](file:///c:/Users/Home/OneDrive/Desktop/event%20ticket%20booking%20system/backend/src/app.ts) reusing `authMiddleware` for the minimal **GREEN** step—before moving one behavior at a time to `403` non-admin rejection, admin event creation, validation, past-date rejection, upcoming listing/pagination, and event details by ID.
+
+Please confirm if you would like me to proceed with this first TDD cycle (and confirm whether each completed cycle should be committed & pushed to `origin/main` as we go, using `Co-authored-by: ChatGPT <AI@users.noreply.github.com>`).
+
+
+
+proceed .... but For every Git commit in this project, I want clear documentation separating AI-assisted work from my own manual contributions.
+Before suggesting a commit, prepare a commit report with these sections:
+
+AI-Assisted Contributions:
+List the files and tasks implemented by AI.
+Mention tests written or modified by AI.
+Mention code generated or refactored by AI.
+
+My Manual Contributions:
+List the changes I personally made.
+Mention tests I manually executed and verified.
+Mention code I manually reviewed or modified.
+Mention Git operations I personally performed.
+
+Git Commit Message:
+Prepare a clear commit message describing the actual work.
+Include the required trailer:
+Co-authored-by: ChatGPT [AI@users.noreply.github.com](mailto:AI@users.noreply.github.com)
+
+Important:
+Never claim AI work as my manual work.
+Never claim my manual work as AI work.
+If I have not personally completed a task, do not list it under my manual contributions.
+Ask me what I manually changed or verified if that information is unknown.
+Maintain this contribution record for every TDD cycle.
+I will manually execute Git commands, review changes, commit and push them.
+The goal is to maintain an honest and transparent record of AI-assisted and human-performed development for my Incubyte assessment.
+
+
+Created event.test.ts
+Ran run Events test to confirm RED state · Exited with code 1
+
+Running `npx vitest run tests/events/event.test.ts` to observe the initial RED test failure.
+
+Created event.routes.ts
+Edited app.ts
+Ran verify Cycle 1 Events test passes (GREEN)
+Ran run full regression tests, build, and git status
+
+Running the full backend test suite (`npm test`), TypeScript build (`npm run build`), and `git status` to verify no regressions before preparing the Cycle 1 commit report.
+
+### TDD Cycle 1 — Reject Unauthenticated Event Creation (`HTTP 401`)
+
+#### 1. Requirement Being Implemented
+- **Event Creation — Authentication Guard**: Unauthenticated users attempting to create an event (`POST /api/events`) must receive **HTTP `401`**.
+
+#### 2. Test Case
+- `Events API > POST /api/events > rejects unauthenticated requests with HTTP 401` in [event.test.ts](file:///c:/Users/Home/OneDrive/Desktop/event%20ticket%20booking%20system/backend/tests/events/event.test.ts): sends an event creation payload without an `Authorization` header and expects status `401`, `success: false`, and message `'A bearer token is required.'`.
+
+#### 3. Test Code
+```ts
+import { describe, expect, it } from 'vitest';
+import request from 'supertest';
+import app from '../../src/app.js';
+
+describe('Events API', () => {
+  describe('POST /api/events', () => {
+    it('rejects unauthenticated requests with HTTP 401', async () => {
+      const response = await request(app).post('/api/events').send({
+        title: 'Tech Conference 2027',
+        description: 'Annual developer conference',
+        date: new Date(Date.now() + 86_400_000).toISOString(),
+        location: 'Bengaluru',
+        ticketPrice: 499,
+        totalSeats: 100
+      });
+
+      expect(response.status).toBe(401);
+      expect(response.body.success).toBe(false);
+      expect(response.body.message).toBe('A bearer token is required.');
+    });
+  });
+});
+```
+
+#### 4. Command Executed (RED)
+```powershell
+cd backend; npx vitest run tests/events/event.test.ts
+```
+
+#### 5. Actual RED Output
+```text
+ ❯ tests/events/event.test.ts (1 test | 1 failed) 817ms
+   ❯ Events API (1)
+     ❯ POST /api/events (1)
+       × rejects unauthenticated requests with HTTP 401 89ms
+
+ FAIL  tests/events/event.test.ts > Events API > POST /api/events > rejects unauthenticated requests with HTTP 401
+AssertionError: expected 404 to be 401 // Object.is equality
+
+- Expected
++ Received
+
+- 401
++ 404
+```
+*Why it failed*: The `/api/events` route was not mounted yet, so Express returned `404` instead of `401`.
+
+#### 6. Minimum Implementation
+- Created [event.routes.ts](file:///c:/Users/Home/OneDrive/Desktop/event%20ticket%20booking%20system/backend/src/routes/event.routes.ts):
+  ```ts
+  import { Router } from 'express';
+  import authMiddleware from '../middleware/auth.middleware.js';
+
+  const eventRouter = Router();
+
+  eventRouter.post('/', authMiddleware, (_req, res) => {
+    res.status(501).json({
+      success: false,
+      message: 'Not implemented.'
+    });
+  });
+
+  export default eventRouter;
+  ```
+- Updated [app.ts](file:///c:/Users/Home/OneDrive/Desktop/event%20ticket%20booking%20system/backend/src/app.ts) to import and mount `app.use('/api/events', eventRouter);`.
+
+**Beginner-friendly explanation**:
+- `eventRouter` creates a dedicated Express router for event endpoints so event routes stay separated from authentication routes.
+- Putting the existing `authMiddleware` before the `POST /` route handler ensures Express checks the `Authorization: Bearer <token>` header first and automatically stops unauthenticated callers with HTTP `401`.
+- Returning `501 Not implemented` from the inner handler is a minimal placeholder because admin authorization and event creation haven't been tested yet.
+- `app.use('/api/events', eventRouter)` connects the new router to the Express app under `/api/events`.
+
+#### 7. Actual GREEN & Regression Output
+- **Targeted test** (`cd backend; npx vitest run tests/events/event.test.ts`):
+  ```text
+   ✓ tests/events/event.test.ts (1 test) 742ms
+
+   Test Files  1 passed (1)
+        Tests  1 passed (1)
+  ```
+- **Full regression suite & build** (`cd backend; npm test; npm run build`):
+  ```text
+   ✓ tests/events/event.test.ts (1 test) 664ms
+   ✓ tests/auth.routes.test.ts (24 tests) 5602ms
+
+   Test Files  2 passed (2)
+        Tests  25 passed (25)
+
+  > backend@1.0.0 build
+  > tsc
+  ```
+  *(Exited with code `0`.)*
+
+#### 8. Refactoring
+- No refactoring was needed yet: `authMiddleware` was reused directly without duplicating any JWT verification code, and `event.routes.ts` and `app.ts` are minimal and clear.
+
+---
+
+#### 9. Commit Report & Git Commit Recommendation
+
+**AI-Assisted Contributions:**
+- **Files created/modified by AI**:
+  - Created [backend/tests/events/event.test.ts](file:///c:/Users/Home/OneDrive/Desktop/event%20ticket%20booking%20system/backend/tests/events/event.test.ts)
+  - Created [backend/src/routes/event.routes.ts](file:///c:/Users/Home/OneDrive/Desktop/event%20ticket%20booking%20system/backend/src/routes/event.routes.ts)
+  - Modified [backend/src/app.ts](file:///c:/Users/Home/OneDrive/Desktop/event%20ticket%20booking%20system/backend/src/app.ts)
+- **Tests written by AI**:
+  - `Events API > POST /api/events > rejects unauthenticated requests with HTTP 401`
+- **Code generated/refactored by AI**:
+  - Added minimal `eventRouter` wired with existing `authMiddleware` and mounted `/api/events` in `app.ts`.
+
+**My Manual Contributions:**
+- None recorded yet for this cycle (you have not yet reported manual file edits, manual test runs, or Git commands executed).
+- *Please let me know what you manually review, modify, run, or commit before we start Cycle 2.*
+
+**Git Commit Message:**
+```text
+feat(events): require authentication on POST /api/events
+
+Add initial Events API test verifying HTTP 401 for unauthenticated requests and mount /api/events protected by authMiddleware.
+
+Co-authored-by: ChatGPT <AI@users.noreply.github.com>
+```
+
+**Suggested manual Git commands** *(leaving untracked root `package.json` and `package-lock.json` unstaged)*:
+```powershell
+git add backend/src/app.ts backend/src/routes/event.routes.ts backend/tests/events/event.test.ts
+git status
+git commit -m "feat(events): require authentication on POST /api/events" -m "Add initial Events API test verifying HTTP 401 for unauthenticated requests and mount /api/events protected by authMiddleware." -m "Co-authored-by: ChatGPT <AI@users.noreply.github.com>"
+git push origin main
+```
+
+Let me know once you've reviewed/committed (and share any manual changes or test verifications you performed), and I will start **Cycle 2** (`403` rejection for non-admin users on `POST /api/events`).

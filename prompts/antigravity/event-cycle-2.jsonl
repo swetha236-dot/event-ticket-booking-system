@@ -1,0 +1,148 @@
+start cycle 2
+
+Running npx vitest run tests/events/event.test.ts to capture the RED failure for the non-admin 403 check.
+
+Running the full backend test suite (npm test), TypeScript build (npm run build), and git status to confirm no regressions before preparing the Cycle 2 commit report.
+
+### TDD Cycle 2 — Reject Non-Admin Event Creation (`HTTP 403`)
+
+#### 1. Requirement Being Implemented
+- **Event Creation — Admin Authorization**: Only authenticated administrators can create events; normal authenticated users (`role: 'user'`) must receive **HTTP `403`**.
+
+#### 2. Test Case
+- `Events API > POST /api/events > rejects authenticated non-admin users with HTTP 403` in [event.test.ts](file:///c:/Users/Home/OneDrive/Desktop/event%20ticket%20booking%20system/backend/tests/events/event.test.ts#L28-L45): registers a standard user via `POST /api/auth/register` (which assigns `role: 'user'`), sends `POST /api/events` with that user's Bearer JWT, and expects status `403`, `success: false`, and message `'Administrator access is required.'`.
+
+#### 3. Test Code
+```ts
+    it('rejects authenticated non-admin users with HTTP 403', async () => {
+      const registerResponse = await request(app)
+        .post('/api/auth/register')
+        .send({
+          name: 'Regular User',
+          email: 'user@example.com',
+          password: 'StrongPassword123!'
+        });
+
+      const userToken = registerResponse.body.data.token as string;
+
+      const response = await request(app)
+        .post('/api/events')
+        .set('Authorization', `Bearer ${userToken}`)
+        .send(validEventPayload);
+
+      expect(response.status).toBe(403);
+      expect(response.body.success).toBe(false);
+      expect(response.body.message).toBe('Administrator access is required.');
+    });
+```
+
+#### 4. Command Executed (RED)
+```powershell
+cd backend; npx vitest run tests/events/event.test.ts
+```
+
+#### 5. Actual RED Output
+```text
+ ❯ tests/events/event.test.ts (2 tests | 1 failed) 2102ms
+   ❯ Events API (2)
+     ❯ POST /api/events (2)
+       ✓ rejects unauthenticated requests with HTTP 401 134ms
+       × rejects authenticated non-admin users with HTTP 403 757ms
+
+ FAIL  tests/events/event.test.ts > Events API > POST /api/events > rejects authenticated non-admin users with HTTP 403
+AssertionError: expected 501 to be 403 // Object.is equality
+
+- Expected
++ Received
+
+- 403
++ 501
+```
+*Why it failed*: `authMiddleware` allowed any authenticated user through to the placeholder `501` handler without checking whether their role was `'admin'`.
+
+#### 6. Minimum Implementation
+- Added `requireAdmin` in [auth.middleware.ts](file:///c:/Users/Home/OneDrive/Desktop/event%20ticket%20booking%20system/backend/src/middleware/auth.middleware.ts#L82-L92):
+  ```ts
+  export const requireAdmin: RequestHandler = (_req, res, next) => {
+    if (res.locals.userRole !== 'admin') {
+      res.status(403).json({
+        success: false,
+        message: 'Administrator access is required.'
+      });
+      return;
+    }
+
+    next();
+  };
+  ```
+- Wired `requireAdmin` into [event.routes.ts](file:///c:/Users/Home/OneDrive/Desktop/event%20ticket%20booking%20system/backend/src/routes/event.routes.ts#L1-L6):
+  ```ts
+  eventRouter.post('/', authMiddleware, requireAdmin, (_req, res) => { ... });
+  ```
+
+**Beginner-friendly explanation**:
+- `authMiddleware` runs first and decodes the JWT, storing `userRole` in `res.locals` (temporary per-request storage in Express).
+- `requireAdmin` runs right after `authMiddleware` and checks `res.locals.userRole !== 'admin'`. If the logged-in user is not an administrator, Express immediately stops and returns `403 Forbidden`.
+- Placing `requireAdmin` inside [auth.middleware.ts](file:///c:/Users/Home/OneDrive/Desktop/event%20ticket%20booking%20system/backend/src/middleware/auth.middleware.ts) reuses the existing middleware module without creating extra files.
+
+#### 7. Actual GREEN & Regression Output
+- **Targeted test** (`cd backend; npx vitest run tests/events/event.test.ts`):
+  ```text
+   ✓ tests/events/event.test.ts (2 tests) 988ms
+
+   Test Files  1 passed (1)
+        Tests  2 passed (2)
+  ```
+- **Full regression suite & build** (`cd backend; npm test; npm run build`):
+  ```text
+   ✓ tests/events/event.test.ts (2 tests) 1126ms
+   ✓ tests/auth.routes.test.ts (24 tests) 5751ms
+
+   Test Files  2 passed (2)
+        Tests  26 passed (26)
+
+  > backend@1.0.0 build
+  > tsc
+  ```
+  *(Exited with code `0`.)*
+
+#### 8. Refactoring
+- Extracted `validEventPayload` in [event.test.ts](file:///c:/Users/Home/OneDrive/Desktop/event%20ticket%20booking%20system/backend/tests/events/event.test.ts#L5-L12) so tests share the sample payload cleanly.
+- No production refactoring needed; `requireAdmin` is short and focused.
+
+---
+
+#### 9. Commit Report & Git Commit Recommendation
+
+**AI-Assisted Contributions:**
+- **Files modified by AI**:
+  - [backend/tests/events/event.test.ts](file:///c:/Users/Home/OneDrive/Desktop/event%20ticket%20booking%20system/backend/tests/events/event.test.ts)
+  - [backend/src/middleware/auth.middleware.ts](file:///c:/Users/Home/OneDrive/Desktop/event%20ticket%20booking%20system/backend/src/middleware/auth.middleware.ts)
+  - [backend/src/routes/event.routes.ts](file:///c:/Users/Home/OneDrive/Desktop/event%20ticket%20booking%20system/backend/src/routes/event.routes.ts)
+- **Tests written/modified by AI**:
+  - Added `Events API > POST /api/events > rejects authenticated non-admin users with HTTP 403` and shared `validEventPayload` in `event.test.ts`.
+- **Code generated/refactored by AI**:
+  - Implemented `requireAdmin` middleware in `auth.middleware.ts` and attached it to `POST /api/events` in `event.routes.ts`.
+
+**My Manual Contributions:**
+- None recorded yet for Cycle 2 (pending your manual code review, test execution, and Git commands).
+- *Please let me know what you manually reviewed, modified, ran, or committed before we start Cycle 3.*
+
+**Git Commit Message:**
+```text
+feat(events): enforce admin-only authorization on POST /api/events
+
+Add TDD test verifying HTTP 403 for non-admin users on event creation, implement requireAdmin middleware, and attach it to POST /api/events.
+
+Co-authored-by: ChatGPT <AI@users.noreply.github.com>
+```
+
+**Suggested manual Git commands** *(leaving untracked root `package.json` and `package-lock.json` unstaged)*:
+```powershell
+git add backend/src/middleware/auth.middleware.ts backend/src/routes/event.routes.ts backend/tests/events/event.test.ts
+git status
+git commit -m "feat(events): enforce admin-only authorization on POST /api/events" -m "Add TDD test verifying HTTP 403 for non-admin users on event creation, implement requireAdmin middleware, and attach it to POST /api/events." -m "Co-authored-by: ChatGPT <AI@users.noreply.github.com>"
+git push origin main
+```
+
+Let me know when you're ready to start **Cycle 3** (admin event creation & MongoDB persistence).

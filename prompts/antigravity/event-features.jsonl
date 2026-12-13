@@ -1,0 +1,1850 @@
+(Note: Because you haven't pasted the terminal output from Step 8 yet, Step 8's GREEN status and event.model.ts refactor remain unverified until you run the test command below — which will verify those 11 tests and show our new RED failure at the same time.)
+
+Feature C (GET /api/events — View Upcoming Events) — Step 1: RED
+Requirement
+Public users (without authentication) can request GET /api/events.
+When no upcoming events exist, the API returns HTTP 200 with { success: true, data: { events: [], pagination: { page: 1, limit: 10, total: 0, totalPages: 0 } } } (matching your existing data: { ... } response convention).
+What I Changed
+
+Let me add this first GET /api/events test to event.test.ts.
+
+(Note: Because we haven't seen the pasted output from Step 8 yet, running the command below will both check the 11 POST /api/events tests and show our new RED failure.)
+
+Feature C (GET /api/events — View Upcoming Events) — Step 1: RED
+Requirement
+Public users (no login required) can access GET /api/events.
+When no upcoming events exist, it returns HTTP 200 with an empty events array and default pagination metadata (page: 1, limit: 10, total: 0, totalPages: 0), matching the repo's { success: true, data: { ... } } envelope.
+What I Changed
+
+Added the first GET /api/events test in event.test.ts.
+
+Why it should fail right now (RED): event.routes.ts only defines POST / — there is no GET / route handler yet, so Express returns HTTP 404 instead of 200.
+
+Run the Test Manually (RED Check)
+
+In VS Code PowerShell (from backend — if you are at the project root, run cd backend first):
+
+powershell
+npx vitest run tests/events/event.test.ts
+
+Please share the RED output here before I implement the GET /api/events route/controller/service!
+
+
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend>
+ npx vitest run tests/events/event.test.ts
+
+ RUN  v5.1.2 C:/Users/Home/OneDrive/Desktop/event ticket booking system/backend
+
+stderr | tests/events/event.test.ts
+getPath: MongoMemoryServer: Possible version conflict
+  SystemBinary version: "9.0.4"
+  Requested version:    "8.3.16"
+
+  Using SystemBinary!
+
+ ❯ tests/events/event.test.ts (12 tests | 1 failed) 5933ms
+   ❯ Events API (12)
+     ✓ POST /api/events (11)
+       ✓ rejects unauthenticated requests with HTTP 401 128ms
+       ✓ rejects authenticated non-admin users with HTTP 403 841ms    
+       ✓ creates an event in MongoDB when requested by an authenticated admin 381ms
+       ✓ initializes availableSeats from totalSeats, defaults status to upcoming, and includes timestamps 359ms
+       ✓ rejects event creation with HTTP 400 when title is missing or empty 359ms
+       ✓ rejects event creation with HTTP 400 when description or location is missing or empty 367ms
+       ✓ rejects event creation with HTTP 400 when date is missing, invalid, or in the past 363ms
+       ✓ rejects event creation with HTTP 400 when ticketPrice is negative or invalid 356ms
+       ✓ rejects event creation with HTTP 400 when totalSeats is zero, negative, decimal, or missing 407ms
+       ✓ rejects event creation with HTTP 400 when protected or unexpected fields are provided 411ms
+       ✓ rejects event creation with HTTP 401 when the token subject is not a valid ObjectId 13ms
+     ❯ GET /api/events (1)
+       × returns an empty list and default pagination metadata when no upcoming events exist 27ms
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/events/event.test.ts > Events API > GET /api/events > returns an empty list and default pagination metadata when no upcoming events exist
+AssertionError: expected 404 to be 200 // Object.is equality
+
+- Expected
++ Received
+
+- 200
++ 404
+
+ ❯ tests/events/event.test.ts:307:31
+    305|       const response = await request(app).get('/api/events');
+    306|
+    307|       expect(response.status).toBe(200);
+       |                               ^
+    308|       expect(response.body).toEqual({
+    309|         success: true,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 11 passed (12)
+   Start at  18:49:42
+   Duration  10.90s (tests 57%, setup 26%, import 14%, transform 2%)
+
+Genuine RED confirmed: all 11 POST /api/events tests passed, and GET /api/events failed with 404 instead of 200.
+
+Feature C (GET /api/events) — Step 1: GREEN (Minimum Production Code)
+
+I wired up the public GET /api/events endpoint across three layers:
+
+event.service.ts:
+
+Added PaginationMeta, UpcomingEventsResult, and listUpcomingEvents(page = 1, limit = 10).
+Uses Promise.all to run Event.countDocuments(filter) and Event.find(filter).sort({ date: 1 }).skip((page - 1) * limit).limit(limit) in parallel.
+Filters for status: 'upcoming' and date: { $gt: new Date() }, and returns totalPages: total === 0 ? 0 : Math.ceil(total / limit).
+
+event.controller.ts:
+
+Added listEventsHandler returning { success: true, data: result } with HTTP 200.
+
+event.routes.ts:
+
+Registered eventRouter.get('/', listEventsHandler) without authMiddleware, making it publicly accessible.
+Run the Test Manually (GREEN Check)
+
+From your backend directory in VS Code PowerShell, run:
+
+powershell
+npx vitest run tests/events/event.test.ts
+
+Please share the GREEN output here before we write the next test for GET /api/events (filtering out past/cancelled events and sorting upcoming events by ascending date)!
+
+next
+
+(Note: Since Step 1's GREEN output for GET /api/events wasn't pasted yet, running the command below will confirm Step 1 as well as our new test.)
+
+Feature C (GET /api/events) — Step 2: Upcoming Filter/Sort Verification + Pagination RED Test
+What I Added in event.test.ts
+Filtering & ascending date sort verification (returns only upcoming non-cancelled events sorted by ascending date):
+Seeds 4 events (2 upcoming out of chronological order, 1 past, 1 cancelled) and verifies only the 2 upcoming events return, sorted earliest-first. (Honest note: this verifies the filter and .sort({ date: 1 }) query already added to listUpcomingEvents in Step 1, so it should pass.)
+Pagination RED test (supports page and limit query parameters for pagination):
+Seeds 3 upcoming events and requests GET /api/events?page=2&limit=2, expecting only ['Event 3'] with { page: 2, limit: 2, total: 3, totalPages: 2 }.
+
+Why the pagination test should fail right now (RED): listEventsHandler calls listUpcomingEvents() with no arguments, ignoring req.query.page and req.query.limit and always returning page 1 with limit 10.
+
+Run the Test Manually (RED Check)
+
+From your backend directory in VS Code PowerShell, run:
+
+powershell
+npx vitest run tests/events/event.test.ts
+
+Please share the RED output here before I wire query parameter parsing into the controller/validator!
+
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend>
+ npx vitest run tests/events/event.test.ts
+
+ RUN  v5.1.2 C:/Users/Home/OneDrive/Desktop/event ticket booking system/backend
+
+stderr | tests/events/event.test.ts
+getPath: MongoMemoryServer: Possible version conflict
+  SystemBinary version: "9.0.4"
+  Requested version:    "8.3.16"
+
+  Using SystemBinary!
+
+ ❯ tests/events/event.test.ts (14 tests | 1 failed) 6780ms
+   ❯ Events API (14)
+     ✓ POST /api/events (11)
+       ✓ rejects unauthenticated requests with HTTP 401 137ms
+       ✓ rejects authenticated non-admin users with HTTP 403 823ms    
+       ✓ creates an event in MongoDB when requested by an authenticated admin 377ms
+       ✓ initializes availableSeats from totalSeats, defaults status to upcoming, and includes timestamps 351ms
+       ✓ rejects event creation with HTTP 400 when title is missing or empty 356ms
+       ✓ rejects event creation with HTTP 400 when description or location is missing or empty 372ms
+       ✓ rejects event creation with HTTP 400 when date is missing, invalid, or in the past 349ms
+       ✓ rejects event creation with HTTP 400 when ticketPrice is negative or invalid 359ms
+       ✓ rejects event creation with HTTP 400 when totalSeats is zero, negative, decimal, or missing 386ms
+       ✓ rejects event creation with HTTP 400 when protected or unexpected fields are provided 441ms
+       ✓ rejects event creation with HTTP 401 when the token subject is not a valid ObjectId 12ms
+     ❯ GET /api/events (3)
+       ✓ returns an empty list and default pagination metadata when no upcoming events exist 22ms
+       ✓ returns only upcoming non-cancelled events sorted by ascending date 338ms
+       × supports page and limit query parameters for pagination 350ms
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/events/event.test.ts > Events API > GET /api/events > supports page and limit query parameters for pagination
+AssertionError: expected [ 'Event 1', 'Event 2', 'Event 3' ] to deeply equal [ 'Event 3' ]
+
+- Expected
++ Received
+
+  [
++   "Event 1",
++   "Event 2",
+    "Event 3",
+  ]
+
+ ❯ tests/events/event.test.ts:438:9
+    436|       expect(
+    437|         response.body.data.events.map((event: { title: strin…
+    438|       ).toEqual(['Event 3']);
+       |         ^
+    439|       expect(response.body.data.pagination).toEqual({        
+    440|         page: 2,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 13 passed (14)
+   Start at  19:16:21
+   Duration  11.86s (tests 59%, setup 23%, import 15%, transform 3%)  
+
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend>
+
+continue
+Feature C (GET /api/events) — Step 2: GREEN (Minimum Production Code)
+
+I updated listEventsHandler in event.controller.ts to read req.query.page (default 1) and req.query.limit (default 10) and pass them into listUpcomingEvents(page, limit).
+
+(Note: Query parameter validation for invalid page or limit values like 0, -1, or 'abc' is not added yet — that will be our very next RED → GREEN cycle.)
+
+Run the Test Manually (GREEN Check)
+
+From your backend directory in VS Code PowerShell, run:
+
+powershell
+npx vitest run tests/events/event.test.ts
+
+Please share the GREEN output here so we confirm all 14 tests pass before adding the next failing test (pagination parameter validation).
+
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system> npx vitest run tests/events/event.test.ts
+
+ RUN  v5.1.2 C:/Users/Home/OneDrive/Desktop/event ticket booking system
+
+ ❯ backend/tests/events/event.test.ts (14 tests | 13 failed) 55191ms
+   ❯ Events API (14)
+     ❯ POST /api/events (11)
+       ✓ rejects unauthenticated requests with HTTP 401 66ms
+       × rejects authenticated non-admin users with HTTP 403 12ms
+       × creates an event in MongoDB when requested by an authenticated admin 5005ms
+       × initializes availableSeats from totalSeats, defaults status to upcoming, and includes timestamps 5014ms
+       × rejects event creation with HTTP 400 when title is missing or empty 5012ms
+       × rejects event creation with HTTP 400 when description or location is missing or empty 5015ms
+       × rejects event creation with HTTP 400 when date is missing, invalid, or in the past 5012ms
+       × rejects event creation with HTTP 400 when ticketPrice is negative or invalid 5005ms      
+       × rejects event creation with HTTP 400 when totalSeats is zero, negative, decimal, or missing 5013ms
+       × rejects event creation with HTTP 400 when protected or unexpected fields are provided 5008ms
+       × rejects event creation with HTTP 401 when the token subject is not a valid ObjectId 1ms  
+     ❯ GET /api/events (3)
+       × returns an empty list and default pagination metadata when no upcoming events exist 5013ms
+       × returns only upcoming non-cancelled events sorted by ascending date 5003ms
+       × supports page and limit query parameters for pagination 5011ms
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ Failed Tests 13 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  backend/tests/events/event.test.ts > Events API > POST /api/events > rejects authenticated non-admin users with HTTP 403
+TypeError: Cannot read properties of undefined (reading 'token')
+ ❯ backend/tests/events/event.test.ts:59:52
+     57|         });
+     58|
+     59|       const userToken = registerResponse.body.data.token as string;
+       |                                                    ^
+     60|
+     61|       const response = await request(app)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/13]⎯
+
+ FAIL  backend/tests/events/event.test.ts > Events API > POST /api/events > creates an event in MongoDB when requested by an authenticated admin
+TestTimeoutError: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ backend/tests/events/event.test.ts:71:5
+     69|     });
+     70|
+     71|     it('creates an event in MongoDB when requested by an authenticated admin', async () …
+       |     ^
+     72|       const { adminUser, adminToken } = await createAdminAndGetToken();
+     73|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/13]⎯
+
+ FAIL  backend/tests/events/event.test.ts > Events API > POST /api/events > initializes availableSeats from totalSeats, defaults status to upcoming, and includes timestamps
+TestTimeoutError: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ backend/tests/events/event.test.ts:99:5
+     97|     });
+     98|
+     99|     it('initializes availableSeats from totalSeats, defaults status to upcoming, and inc…
+       |     ^
+    100|       const { adminToken } = await createAdminAndGetToken(
+    101|         'admin-defaults@example.com'
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/13]⎯
+
+ FAIL  backend/tests/events/event.test.ts > Events API > POST /api/events > rejects event creation with HTTP 400 when title is missing or empty
+TestTimeoutError: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ backend/tests/events/event.test.ts:124:5
+    122|     });
+    123|
+    124|     it('rejects event creation with HTTP 400 when title is missing or empty', async () =…
+       |     ^
+    125|       const { adminToken } = await createAdminAndGetToken(
+    126|         'admin-title-validation@example.com'
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/13]⎯
+
+ FAIL  backend/tests/events/event.test.ts > Events API > POST /api/events > rejects event creation with HTTP 400 when description or location is missing or empty
+TestTimeoutError: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ backend/tests/events/event.test.ts:149:5
+    147|     });
+    148|
+    149|     it('rejects event creation with HTTP 400 when description or location is missing or …
+       |     ^
+    150|       const { adminToken } = await createAdminAndGetToken(
+    151|         'admin-text-validation@example.com'
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/13]⎯
+
+ FAIL  backend/tests/events/event.test.ts > Events API > POST /api/events > rejects event creation with HTTP 400 when date is missing, invalid, or in the past
+TestTimeoutError: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ backend/tests/events/event.test.ts:178:5
+    176|     });
+    177|
+    178|     it('rejects event creation with HTTP 400 when date is missing, invalid, or in the pa…
+       |     ^
+    179|       const { adminToken } = await createAdminAndGetToken(
+    180|         'admin-date-validation@example.com'
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/13]⎯
+
+ FAIL  backend/tests/events/event.test.ts > Events API > POST /api/events > rejects event creation with HTTP 400 when ticketPrice is negative or invalid
+TestTimeoutError: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ backend/tests/events/event.test.ts:204:5
+    202|     });
+    203|
+    204|     it('rejects event creation with HTTP 400 when ticketPrice is negative or invalid', a…
+       |     ^
+    205|       const { adminToken } = await createAdminAndGetToken(
+    206|         'admin-price-validation@example.com'
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/13]⎯
+
+ FAIL  backend/tests/events/event.test.ts > Events API > POST /api/events > rejects event creation with HTTP 400 when totalSeats is zero, negative, decimal, or missing
+TestTimeoutError: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ backend/tests/events/event.test.ts:230:5
+    228|     });
+    229|
+    230|     it('rejects event creation with HTTP 400 when totalSeats is zero, negative, decimal,…
+       |     ^
+    231|       const { adminToken } = await createAdminAndGetToken(
+    232|         'admin-seats-validation@example.com'
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/13]⎯
+
+ FAIL  backend/tests/events/event.test.ts > Events API > POST /api/events > rejects event creation with HTTP 400 when protected or unexpected fields are provided
+TestTimeoutError: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ backend/tests/events/event.test.ts:257:5
+    255|     });
+    256|
+    257|     it('rejects event creation with HTTP 400 when protected or unexpected fields are pro…
+       |     ^
+    258|       const { adminToken } = await createAdminAndGetToken(
+    259|         'admin-strict-validation@example.com'
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/13]⎯
+
+ FAIL  backend/tests/events/event.test.ts > Events API > POST /api/events > rejects event creation with HTTP 401 when the token subject is not a valid ObjectId
+Error: secretOrPrivateKey must have a value
+ ❯ module.exports [as sign] backend/node_modules/jsonwebtoken/sign.js:111:20
+ ❯ backend/tests/events/event.test.ts:285:25
+    283|
+    284|     it('rejects event creation with HTTP 401 when the token subject is not a valid Objec…
+    285|       const token = jwt.sign(
+       |                         ^
+    286|         { sub: 'not-a-valid-object-id', role: 'admin' },
+    287|         process.env.JWT_SECRET!,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/13]⎯
+
+ FAIL  backend/tests/events/event.test.ts > Events API > GET /api/events > returns an empty list and default pagination metadata when no upcoming events exist
+TestTimeoutError: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ backend/tests/events/event.test.ts:304:5
+    302|
+    303|   describe('GET /api/events', () => {
+    304|     it('returns an empty list and default pagination metadata when no upcoming events ex…
+       |     ^
+    305|       const response = await request(app).get('/api/events');
+    306|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/13]⎯
+
+ FAIL  backend/tests/events/event.test.ts > Events API > GET /api/events > returns only upcoming non-cancelled events sorted by ascending date
+TestTimeoutError: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ backend/tests/events/event.test.ts:322:5
+    320|     });
+    321|
+    322|     it('returns only upcoming non-cancelled events sorted by ascending date', async () =…
+       |     ^
+    323|       const { adminUser } = await createAdminAndGetToken(
+    324|         'admin-listing@example.com'
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/13]⎯
+
+ FAIL  backend/tests/events/event.test.ts > Events API > GET /api/events > supports page and limit query parameters for pagination
+TestTimeoutError: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ backend/tests/events/event.test.ts:390:5
+    388|     });
+    389|
+    390|     it('supports page and limit query parameters for pagination', async () => {
+       |     ^
+    391|       const { adminUser } = await createAdminAndGetToken(
+    392|         'admin-pagination@example.com'
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[13/13]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  13 failed | 1 passed (14)
+   Start at  20:42:10
+   Duration  61.45s (tests 90%, import 9%, transform 1%)
+
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system> 
+
+That ran from the root folder (PS C:\...\event ticket booking system>) again, so backend/vitest.config.ts and JWT_SECRET were not loaded.
+
+Run both lines in PowerShell so it runs inside backend:
+
+powershell
+cd backend
+npx vitest run tests/events/event.test.ts
+
+Please share that GREEN output here!
+
+S C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend> npx vitest run tests/events/event.test.ts
+
+ RUN  v5.1.2 C:/Users/Home/OneDrive/Desktop/event ticket booking system/backend
+
+stderr | tests/events/event.test.ts
+getPath: MongoMemoryServer: Possible version conflict
+  SystemBinary version: "9.0.4"
+  Requested version:    "8.3.16"
+
+  Using SystemBinary!
+
+ ✓ tests/events/event.test.ts (14 tests) 3234ms
+   ✓ Events API (14)
+     ✓ POST /api/events (11)
+       ✓ rejects unauthenticated requests with HTTP 401 86ms
+       ✓ rejects authenticated non-admin users with HTTP 403 298ms
+       ✓ creates an event in MongoDB when requested by an authenticated admin 149ms
+       ✓ initializes availableSeats from totalSeats, defaults status to upcoming, and includes timestamps 138ms
+       ✓ rejects event creation with HTTP 400 when title is missing or empty 138ms
+       ✓ rejects event creation with HTTP 400 when description or location is missing or empty 145ms
+       ✓ rejects event creation with HTTP 400 when date is missing, invalid, or in the past 146ms 
+       ✓ rejects event creation with HTTP 400 when ticketPrice is negative or invalid 143ms       
+       ✓ rejects event creation with HTTP 400 when totalSeats is zero, negative, decimal, or missing 143ms
+       ✓ rejects event creation with HTTP 400 when protected or unexpected fields are provided 170ms
+       ✓ rejects event creation with HTTP 401 when the token subject is not a valid ObjectId 6ms  
+     ✓ GET /api/events (3)
+       ✓ returns an empty list and default pagination metadata when no upcoming events exist 12ms 
+       ✓ returns only upcoming non-cancelled events sorted by ascending date 141ms
+       ✓ supports page and limit query parameters for pagination 139ms
+                                                                                                  
+ Test Files  1 passed (1)                                                                         
+      Tests  14 passed (14)                                                                       
+   Start at  20:44:50                                                                             
+   Duration  6.04s (tests 58%, setup 31%, import 9%, transform 2%)                                
+
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend> git status
+On branch main
+Your branch is up to date with 'origin/main'.
+
+Changes not staged for commit:
+  (use "git add <file>..." to update what will be committed)
+  (use "git restore <file>..." to discard changes in working directory)
+        modified:   src/controllers/event.controller.ts
+        modified:   tests/events/event.test.ts
+
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+        ../package-lock.json
+        ../package.json
+        ../prompts/
+
+no changes added to commit (use "git add" and/or "git commit -a")
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend> git add src/controllers/event.controller.ts
+warning: in the working copy of 'backend/src/controllers/event.controller.ts', LF will be replaced by CRLF the next time Git touches it
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend> git commit -m "feat(events): add pagination support to public event listing" -m "Read page and limit query parameters from GET /api/events requests and pass them to the event service. Apply default pagination values of page 1 and limit 10 while preserving existing upcoming-event filtering and ascending date sorting." -m
+ "Co-authored-by: ChatGPT <noreply@openai.com>"
+[main e6e8b39] feat(events): add pagination support to public event listing
+ 1 file changed, 4 insertions(+), 2 deletions(-)
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend> git push origin main
+Enumerating objects: 11, done.
+Counting objects: 100% (11/11), done.
+Delta compression using up to 8 threads
+Compressing objects: 100% (6/6), done.
+Writing objects: 100% (6/6), 749 bytes | 749.00 KiB/s, done.
+Total 6 (delta 5), reused 0 (delta 0), pack-reused 0 (from 0)
+remote: Resolving deltas: 100% (5/5), completed with 5 local objects.
+To https://github.com/swetha236-dot/event-ticket-booking-system.git
+   002bf32..e6e8b39  main -> main
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend> 
+
+GREEN confirmed! All 14/14 tests in event.test.ts passed. (Quick note: tests/events/event.test.ts is still unstaged in your working tree from your previous commit, so remember to git add it in your next commit.)
+
+Feature C (GET /api/events) — Step 3 (Pagination Validation): RED
+Requirement
+
+GET /api/events must validate page and limit query parameters and reject invalid values (0, negative numbers, decimals, non-numeric strings, or limit > 100) with HTTP 400 ("Request validation failed.").
+
+What I Changed
+
+I added one failing test in event.test.ts checking invalid page (0, -1, 1.5, abc) and limit (0, -5, 2.5, abc, 101) values.
+
+Why it should fail right now (RED): event.controller.ts converts req.query.page and req.query.limit directly with Number(...) without Zod validation. Calling ?page=0 produces skip(-10) (causing a Mongoose 500 error instead of 400), and ?limit=101 is currently allowed.
+
+Run the Test Manually (RED Check)
+
+Since you are already inside backend, run:
+
+powershell
+npx vitest run tests/events/event.test.ts
+
+Please share the RED output here before I add Zod query validation!
+
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend> npx vitest run tests/events/event.test.ts
+
+ RUN  v5.1.2 C:/Users/Home/OneDrive/Desktop/event ticket booking system/backend
+
+stderr | tests/events/event.test.ts
+getPath: MongoMemoryServer: Possible version conflict
+  SystemBinary version: "9.0.4"
+  Requested version:    "8.3.16"
+
+  Using SystemBinary!
+
+ ❯ tests/events/event.test.ts (15 tests | 1 failed) 2887ms
+   ❯ Events API (15)
+     ✓ POST /api/events (11)
+       ✓ rejects unauthenticated requests with HTTP 401 91ms
+       ✓ rejects authenticated non-admin users with HTTP 403 352ms
+       ✓ creates an event in MongoDB when requested by an authenticated admin 177ms
+       ✓ initializes availableSeats from totalSeats, defaults status to upcoming, and includes timestamps 139ms
+       ✓ rejects event creation with HTTP 400 when title is missing or empty 140ms
+       ✓ rejects event creation with HTTP 400 when description or location is missing or empty 154ms
+       ✓ rejects event creation with HTTP 400 when date is missing, invalid, or in the past 144ms 
+       ✓ rejects event creation with HTTP 400 when ticketPrice is negative or invalid 142ms       
+       ✓ rejects event creation with HTTP 400 when totalSeats is zero, negative, decimal, or missing 143ms
+       ✓ rejects event creation with HTTP 400 when protected or unexpected fields are provided 173ms
+       ✓ rejects event creation with HTTP 401 when the token subject is not a valid ObjectId 9ms  
+     ❯ GET /api/events (4)
+       ✓ returns an empty list and default pagination metadata when no upcoming events exist 13ms 
+       ✓ returns only upcoming non-cancelled events sorted by ascending date 142ms
+       ✓ supports page and limit query parameters for pagination 138ms
+       × rejects invalid page or limit query parameters with HTTP 400 19ms
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/events/event.test.ts > Events API > GET /api/events > rejects invalid page or limit query parameters with HTTP 400
+AssertionError: expected 500 to be 400 // Object.is equality
+
+- Expected
++ Received
+
+- 400
++ 500
+
+ ❯ tests/events/event.test.ts:463:33
+    461|         const response = await request(app).get(url);
+    462|
+    463|         expect(response.status).toBe(400);
+       |                                 ^
+    464|         expect(response.body.success).toBe(false);
+    465|         expect(response.body.message).toBe('Request validation failed.');
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 14 passed (15)
+   Start at  20:48:33
+   Duration  5.05s (tests 60%, setup 24%, import 13%, transform 3%)
+
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend> 
+Feature C (GET /api/events) — Step 3 (Pagination Validation): GREEN
+
+I implemented Zod query validation without duplicating error formatting:
+
+validate.middleware.ts:
+
+Extracted a shared createValidator helper used by both validateBody and the new validateQuery.
+Important Express 5 detail: In Express 5, req.query is a read-only getter (assigning req.query = ... throws a TypeError), so validateQuery stores parsed query values on res.locals.validatedQuery — matching how auth.middleware.ts uses res.locals.
+
+event.validator.ts:
+
+Added positiveIntQueryParam and listEventsQuerySchema:
+Defaults page to 1 and limit to 10 when omitted.
+Enforces positive integer strings (/^[1-9]\d*$/), transforms to number, and caps limit at 100.
+
+event.routes.ts & event.controller.ts:
+
+Wired validateListEventsQuery before listEventsHandler and read { page, limit } from res.locals.validatedQuery.
+Run Full Suite & Build Manually (GREEN + Regression Check)
+
+Inside backend in VS Code PowerShell, run:
+
+powershell
+npm test
+npm run build
+
+Please share the GREEN output here! After verifying GET /api/events is complete, you can commit it and we will start Feature D: GET /api/events/:id (View Event Details)!
+
+S C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend> npm test
+
+> backend@1.0.0 test
+> vitest run
+
+
+ RUN  v5.1.2 C:/Users/Home/OneDrive/Desktop/event ticket booking system/backend
+
+stderr | tests/auth.routes.test.ts
+getPath: MongoMemoryServer: Possible version conflict
+  SystemBinary version: "9.0.4"
+  Requested version:    "8.3.16"
+
+  Using SystemBinary!
+
+stderr | tests/events/event.test.ts
+getPath: MongoMemoryServer: Possible version conflict
+  SystemBinary version: "9.0.4"
+  Requested version:    "8.3.16"
+
+  Using SystemBinary!
+
+ ✓ tests/events/event.test.ts (15 tests) 3128ms
+   ✓ Events API (15)
+     ✓ POST /api/events (11)
+       ✓ rejects authenticated non-admin users with HTTP 403 373ms
+ ✓ tests/auth.routes.test.ts (24 tests) 5261ms
+   ✓ authentication routes (24)
+     ✓ POST /api/auth/register (11)
+       ✓ registers a user with normalized email and omits password fields 465ms
+       ✓ rejects duplicate email registration regardless of case or surrounding whitespace 594ms  
+       ✓ stores a bcrypt password hash in MongoDB and strips passwordHash from JSON output 636ms  
+     ✓ POST /api/auth/login (5)
+       ✓ logs in an existing user and returns a valid JWT without exposing passwordHash 500ms     
+       ✓ uses configurable JWT_EXPIRES_IN when generating login tokens 491ms
+       ✓ rejects login with an incorrect password 489ms
+
+ Test Files  2 passed (2)
+      Tests  39 passed (39)
+   Start at  20:49:44
+   Duration  7.37s (tests 69%, setup 19%, import 10%, transform 2%)
+
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend> npm run build
+
+> backend@1.0.0 build
+> tsc
+
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend> git status
+On branch main
+Your branch is up to date with 'origin/main'.
+
+Changes not staged for commit:
+  (use "git add <file>..." to update what will be committed)
+  (use "git restore <file>..." to discard changes in working directory)
+        modified:   src/controllers/event.controller.ts
+        modified:   src/middleware/validate.middleware.ts
+        modified:   src/routes/event.routes.ts
+        modified:   src/validators/event.validator.ts
+        modified:   tests/events/event.test.ts
+
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+        ../package-lock.json
+        ../package.json
+        ../prompts/
+
+no changes added to commit (use "git add" and/or "git commit -a")
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend> git add src/controllers/event.controller.ts src/routes/event.routes.ts src/validators/event.validator.ts src/middleware/validate.middleware.ts tests/events/event.test.ts
+warning: in the working copy of 'backend/src/controllers/event.controller.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'backend/src/middleware/validate.middleware.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'backend/src/routes/event.routes.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'backend/src/validators/event.validator.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'backend/tests/events/event.test.ts', LF will be replaced by CRLF the next time Git touches it
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend> git commit -m "feat(events): add validated pagination to event listing" -m "Implement page and limit query parameter validation using Zod. Apply default pagination values, enforce positive integer inputs, and restrict the maximum page size to 100. Introduce reusable query validation middleware compatible with Express 5 by storing validated values in res.locals. Add regression tests for pagination and invalid query parameters." -m "Co-authored-by: ChatGPT <noreply@openai.com>"
+[main ceb73fd] feat(events): add validated pagination to event listing
+ 5 files changed, 208 insertions(+), 14 deletions(-)
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend> git push origin main
+Enumerating objects: 29, done.
+Counting objects: 100% (29/29), done.
+Delta compression using up to 8 threads
+Compressing objects: 100% (14/14), done.
+Writing objects: 100% (15/15), 3.10 KiB | 792.00 KiB/s, done.
+Total 15 (delta 12), reused 0 (delta 0), pack-reused 0 (from 0)
+remote: Resolving deltas: 100% (12/12), completed with 12 local objects.
+To https://github.com/swetha236-dot/event-ticket-booking-system.git
+   e6e8b39..ceb73fd  main -> main
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend> 
+
+GREEN confirmed (39/39 tests passed, tsc succeeded) and commit ceb73fd is pushed!
+
+Now let's start Feature D: View Event Details (GET /api/events/:id).
+
+Feature D (GET /api/events/:id) — Step 1: RED (Write One Failing Test)
+Requirement
+Public users can retrieve an event's details using its MongoDB ObjectId via GET /api/events/:id.
+Returns HTTP 200 with { success: true, data: { event } } containing the serialized event fields.
+What I Changed
+
+Added one failing test in event.test.ts that creates an event in MongoDB and sends GET /api/events/<id>.
+
+Why it should fail right now (RED): event.routes.ts does not define a GET /:id route yet, so Express returns HTTP 404 instead of 200.
+
+Run the Test Manually (RED Check)
+
+From your backend directory in VS Code PowerShell, run:
+
+powershell
+npx vitest run tests/events/event.test.ts
+
+Please share the RED output here before I implement GET /api/events/:id!
+
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend> npx vitest run tests/events/event.test.ts
+
+ RUN  v5.1.2 C:/Users/Home/OneDrive/Desktop/event ticket booking system/backend
+
+stderr | tests/events/event.test.ts
+getPath: MongoMemoryServer: Possible version conflict
+  SystemBinary version: "9.0.4"
+  Requested version:    "8.3.16"
+
+  Using SystemBinary!
+
+ ❯ tests/events/event.test.ts (16 tests | 1 failed) 2932ms
+   ❯ Events API (16)
+     ✓ POST /api/events (11)
+       ✓ rejects unauthenticated requests with HTTP 401 78ms
+       ✓ rejects authenticated non-admin users with HTTP 403 287ms
+       ✓ creates an event in MongoDB when requested by an authenticated admin 148ms
+       ✓ initializes availableSeats from totalSeats, defaults status to upcoming, and includes timestamps 141ms
+       ✓ rejects event creation with HTTP 400 when title is missing or empty 140ms
+       ✓ rejects event creation with HTTP 400 when description or location is missing or empty 145ms
+       ✓ rejects event creation with HTTP 400 when date is missing, invalid, or in the past 140ms 
+       ✓ rejects event creation with HTTP 400 when ticketPrice is negative or invalid 152ms       
+       ✓ rejects event creation with HTTP 400 when totalSeats is zero, negative, decimal, or missing 147ms
+       ✓ rejects event creation with HTTP 400 when protected or unexpected fields are provided 169ms
+       ✓ rejects event creation with HTTP 401 when the token subject is not a valid ObjectId 8ms  
+     ✓ GET /api/events (4)
+       ✓ returns an empty list and default pagination metadata when no upcoming events exist 17ms 
+       ✓ returns only upcoming non-cancelled events sorted by ascending date 139ms
+       ✓ supports page and limit query parameters for pagination 136ms
+       ✓ rejects invalid page or limit query parameters with HTTP 400 28ms
+     ❯ GET /api/events/:id (1)
+       × returns HTTP 200 and the event details for a valid existing event ID 146ms
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/events/event.test.ts > Events API > GET /api/events/:id > returns HTTP 200 and the event details for a valid existing event ID
+AssertionError: expected 404 to be 200 // Object.is equality
+
+- Expected
++ Received
+
+- 200
++ 404
+
+ ❯ tests/events/event.test.ts:488:31
+    486|       );
+    487|
+    488|       expect(response.status).toBe(200);
+       |                               ^
+    489|       expect(response.body.success).toBe(true);
+    490|       expect(response.body.data.event).toEqual({
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 15 passed (16)
+   Start at  20:57:33
+   Duration  5.20s (tests 59%, setup 25%, import 13%, transform 3%)
+
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend> 
+Feature D (GET /api/events/:id) — Step 1: GREEN (Minimum Production Code)
+
+I added the minimal implementation to retrieve an event by ID:
+
+event.service.ts: Added getEventById(eventId) calling Event.findById(eventId) and formatting with toPublicEvent.
+event.controller.ts: Added getEventByIdHandler returning { success: true, data: { event } } with HTTP 200.
+event.routes.ts: Added eventRouter.get('/:id', getEventByIdHandler).
+
+(Invalid ObjectId 400 and nonexistent event 404 handling are intentionally left for the next two RED → GREEN cycles.)
+
+Run the Test Manually (GREEN Check)
+
+Inside backend in VS Code PowerShell, run:
+
+powershell
+npx vitest run tests/events/event.test.ts
+
+Please share the GREEN output here!
+
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend> npx vitest run tests/events/event.test.ts
+
+ RUN  v5.1.2 C:/Users/Home/OneDrive/Desktop/event ticket booking system/backend
+
+stderr | tests/events/event.test.ts
+getPath: MongoMemoryServer: Possible version conflict
+  SystemBinary version: "9.0.4"
+  Requested version:    "8.3.16"
+
+  Using SystemBinary!
+
+ ✓ tests/events/event.test.ts (16 tests) 2740ms
+   ✓ Events API (16)
+     ✓ POST /api/events (11)
+       ✓ rejects unauthenticated requests with HTTP 401 70ms
+       ✓ rejects authenticated non-admin users with HTTP 403 323ms
+       ✓ creates an event in MongoDB when requested by an authenticated admin 150ms
+       ✓ initializes availableSeats from totalSeats, defaults status to upcoming, and includes timestamps 143ms
+       ✓ rejects event creation with HTTP 400 when title is missing or empty 138ms
+       ✓ rejects event creation with HTTP 400 when description or location is missing or empty 146ms
+       ✓ rejects event creation with HTTP 400 when date is missing, invalid, or in the past 138ms 
+       ✓ rejects event creation with HTTP 400 when ticketPrice is negative or invalid 136ms       
+       ✓ rejects event creation with HTTP 400 when totalSeats is zero, negative, decimal, or missing 142ms
+       ✓ rejects event creation with HTTP 400 when protected or unexpected fields are provided 146ms
+       ✓ rejects event creation with HTTP 401 when the token subject is not a valid ObjectId 6ms  
+     ✓ GET /api/events (4)
+       ✓ returns an empty list and default pagination metadata when no upcoming events exist 10ms 
+       ✓ returns only upcoming non-cancelled events sorted by ascending date 143ms
+       ✓ supports page and limit query parameters for pagination 140ms
+       ✓ rejects invalid page or limit query parameters with HTTP 400 27ms
+     ✓ GET /api/events/:id (1)
+       ✓ returns HTTP 200 and the event details for a valid existing event ID 133ms
+
+ Test Files  1 passed (1)
+      Tests  16 passed (16)
+   Start at  20:59:48
+   Duration  4.69s (tests 61%, setup 24%, import 12%, transform 2%)
+
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend> npm test
+>> npm run build
+>> git status
+
+> backend@1.0.0 test
+> vitest run
+
+
+ RUN  v5.1.2 C:/Users/Home/OneDrive/Desktop/event ticket booking system/backend
+
+stderr | tests/auth.routes.test.ts
+getPath: MongoMemoryServer: Possible version conflict
+  SystemBinary version: "9.0.4"
+  Requested version:    "8.3.16"
+
+  Using SystemBinary!
+
+stderr | tests/events/event.test.ts
+getPath: MongoMemoryServer: Possible version conflict
+  SystemBinary version: "9.0.4"
+  Requested version:    "8.3.16"
+
+  Using SystemBinary!
+
+ ✓ tests/events/event.test.ts (16 tests) 2853ms
+ ✓ tests/auth.routes.test.ts (24 tests) 4880ms
+   ✓ authentication routes (24)
+     ✓ POST /api/auth/register (11)
+       ✓ registers a user with normalized email and omits password fields 352ms
+       ✓ rejects duplicate email registration regardless of case or surrounding whitespace 547ms  
+       ✓ stores a bcrypt password hash in MongoDB and strips passwordHash from JSON output 530ms  
+     ✓ POST /api/auth/login (5)
+       ✓ logs in an existing user and returns a valid JWT without exposing passwordHash 517ms     
+       ✓ uses configurable JWT_EXPIRES_IN when generating login tokens 513ms
+       ✓ rejects login with an incorrect password 495ms
+
+ Test Files  2 passed (2)
+      Tests  40 passed (40)
+   Start at  21:00:15
+   Duration  6.94s (tests 69%, setup 19%, import 10%, transform 1%)
+
+
+> backend@1.0.0 build
+> tsc
+
+On branch main
+Your branch is up to date with 'origin/main'.
+
+Changes not staged for commit:
+  (use "git add <file>..." to update what will be committed)
+  (use "git restore <file>..." to discard changes in working directory)
+        modified:   src/controllers/event.controller.ts
+        modified:   src/routes/event.routes.ts
+        modified:   src/services/event.service.ts
+        modified:   tests/events/event.test.ts
+
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+        ../package-lock.json
+        ../package.json
+        ../prompts/
+
+no changes added to commit (use "git add" and/or "git commit -a")
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend> ^C
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend> git diff --check
+warning: in the working copy of 'backend/src/controllers/event.controller.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'backend/src/routes/event.routes.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'backend/src/services/event.service.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'backend/tests/events/event.test.ts', LF will be replaced by CRLF the next time Git touches it
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend> git add src/controllers/event.controller.ts src/routes/event.routes.ts src/services/event.service.ts tests/events/event.test.ts
+warning: in the working copy of 'backend/src/controllers/event.controller.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'backend/src/routes/event.routes.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'backend/src/services/event.service.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'backend/tests/events/event.test.ts', LF will be replaced by CRLF the next time Git touches it
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend> git commit -m "feat(events): add event details retrieval by ID" -m "Implement a public GET /api/events/:id endpoint to retrieve event details using a MongoDB ObjectId. Add a service method to fetch an event by ID and serialize it using the existing public event formatter. Add controller and route handling that returns HTTP 200 with the event details for a valid existing event. Add an integration test covering successful event retrieval." -m "Co-authored-by: ChatGPT <noreply@openai.com>"
+[main 68c43ff] feat(events): add event details retrieval by ID
+ 4 files changed, 66 insertions(+)
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend> git push origin main
+Enumerating objects: 25, done.
+Counting objects: 100% (25/25), done.
+Delta compression using up to 8 threads
+Compressing objects: 100% (12/12), done.
+Writing objects: 100% (13/13), 1.84 KiB | 471.00 KiB/s, done.
+Total 13 (delta 11), reused 0 (delta 0), pack-reused 0 (from 0)
+remote: Resolving deltas: 100% (11/11), completed with 11 local objects.
+To https://github.com/swetha236-dot/event-ticket-booking-system.git
+   ceb73fd..68c43ff  main -> main
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend> 
+
+GREEN confirmed (40/40 tests passed, tsc succeeded) and commit 68c43ff is pushed!
+
+Feature D (GET /api/events/:id) — Step 2 (Invalid ObjectId): RED
+Requirement
+
+GET /api/events/:id must return HTTP 400 with a meaningful validation error message when :id is not a valid MongoDB ObjectId (without leaking Mongoose CastError details or returning 500).
+
+What I Changed
+
+Let me add one failing test to event.test.ts.
+
+Feature D (GET /api/events/:id) — Step 2 (Invalid ObjectId): RED
+Requirement
+
+GET /api/events/:id must reject an invalid MongoDB ObjectId with HTTP 400 ("Request validation failed.") instead of throwing a database CastError.
+
+What I Changed
+
+Added one failing test in event.test.ts requesting GET /api/events/not-a-valid-id.
+
+Why it should fail right now (RED): There is no route parameter validation on GET /api/events/:id yet. getEventById('not-a-valid-id') passes the invalid string directly to Event.findById(...), which throws a Mongoose CastError and returns HTTP 500 instead of 400.
+
+Run the Test Manually (RED Check)
+
+Since you are already in backend, run:
+
+powershell
+npx vitest run tests/events/event.test.ts
+
+Please share the RED output here before I implement the reusable :id parameter validator!
+
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend> npx vitest run tests/events/event.test.ts
+
+ RUN  v5.1.2 C:/Users/Home/OneDrive/Desktop/event ticket booking system/backend
+
+stderr | tests/events/event.test.ts
+getPath: MongoMemoryServer: Possible version conflict
+  SystemBinary version: "9.0.4"
+  Requested version:    "8.3.16"
+
+  Using SystemBinary!
+
+ ❯ tests/events/event.test.ts (17 tests | 1 failed) 3245ms
+   ❯ Events API (17)
+     ✓ POST /api/events (11)
+       ✓ rejects unauthenticated requests with HTTP 401 69ms
+       ✓ rejects authenticated non-admin users with HTTP 403 334ms
+       ✓ creates an event in MongoDB when requested by an authenticated admin 182ms
+       ✓ initializes availableSeats from totalSeats, defaults status to upcoming, and includes timestamps 168ms
+       ✓ rejects event creation with HTTP 400 when title is missing or empty 159ms
+       ✓ rejects event creation with HTTP 400 when description or location is missing or empty 153ms
+       ✓ rejects event creation with HTTP 400 when date is missing, invalid, or in the past 144ms 
+       ✓ rejects event creation with HTTP 400 when ticketPrice is negative or invalid 144ms       
+       ✓ rejects event creation with HTTP 400 when totalSeats is zero, negative, decimal, or missing 150ms
+       ✓ rejects event creation with HTTP 400 when protected or unexpected fields are provided 176ms
+       ✓ rejects event creation with HTTP 401 when the token subject is not a valid ObjectId 10ms 
+     ✓ GET /api/events (4)
+       ✓ returns an empty list and default pagination metadata when no upcoming events exist 18ms 
+       ✓ returns only upcoming non-cancelled events sorted by ascending date 168ms
+       ✓ supports page and limit query parameters for pagination 140ms
+       ✓ rejects invalid page or limit query parameters with HTTP 400 26ms
+     ❯ GET /api/events/:id (2)
+       ✓ returns HTTP 200 and the event details for a valid existing event ID 135ms
+       × returns HTTP 400 when the event ID is not a valid ObjectId 13ms
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/events/event.test.ts > Events API > GET /api/events/:id > returns HTTP 400 when the event ID is not a valid ObjectId
+AssertionError: expected 500 to be 400 // Object.is equality
+
+- Expected
++ Received
+
+- 400
++ 500
+
+ ❯ tests/events/event.test.ts:509:31
+    507|       const response = await request(app).get('/api/events/not-a-valid-id');
+    508|
+    509|       expect(response.status).toBe(400);
+       |                               ^
+    510|       expect(response.body.success).toBe(false);
+    511|       expect(response.body.message).toBe('Request validation failed.');
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 16 passed (17)
+   Start at  21:12:38
+   Duration  5.61s (tests 60%, setup 25%, import 12%, transform 3%)
+Feature D (GET /api/events/:id) — Step 2 (Invalid ObjectId): GREEN
+
+I implemented reusable :id route parameter validation:
+
+validate.middleware.ts: Added validateParams(schema) reusing createValidator.
+event.validator.ts: Added eventIdParamsSchema and validateEventIdParam, checking /^[a-fA-F0-9]{24}$/.test(value) && mongoose.isValidObjectId(value). (Why the regex too? Mongoose's isValidObjectId accepts any 12-character ASCII string as a 12-byte ObjectId, so checking 24 hex characters avoids false positives like "twelvechars!".)
+event.routes.ts: Wired validateEventIdParam before getEventByIdHandler (and we can reuse it on PUT /:id and DELETE /:id next!).
+Run the Test Manually (GREEN Check)
+
+Inside backend in VS Code PowerShell, run:
+
+powershell
+npx vitest run tests/events/event.test.ts
+
+Please share the GREEN output here before we add Step 3 (404 for a valid nonexistent ObjectId)!
+
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend> npx vitest run tests/events/event.test.ts
+
+ RUN  v5.1.2 C:/Users/Home/OneDrive/Desktop/event ticket booking system/backend
+
+stderr | tests/events/event.test.ts
+getPath: MongoMemoryServer: Possible version conflict
+  SystemBinary version: "9.0.4"
+  Requested version:    "8.3.16"
+
+  Using SystemBinary!
+
+ ✓ tests/events/event.test.ts (17 tests) 2821ms
+   ✓ Events API (17)
+     ✓ POST /api/events (11)
+       ✓ rejects unauthenticated requests with HTTP 401 52ms
+       ✓ rejects authenticated non-admin users with HTTP 403 268ms
+       ✓ creates an event in MongoDB when requested by an authenticated admin 143ms
+       ✓ initializes availableSeats from totalSeats, defaults status to upcoming, and includes timestamps 190ms
+       ✓ rejects event creation with HTTP 400 when title is missing or empty 199ms
+       ✓ rejects event creation with HTTP 400 when description or location is missing or empty 154ms
+       ✓ rejects event creation with HTTP 400 when date is missing, invalid, or in the past 153ms 
+       ✓ rejects event creation with HTTP 400 when ticketPrice is negative or invalid 150ms       
+       ✓ rejects event creation with HTTP 400 when totalSeats is zero, negative, decimal, or missing 144ms
+       ✓ rejects event creation with HTTP 400 when protected or unexpected fields are provided 156ms
+       ✓ rejects event creation with HTTP 401 when the token subject is not a valid ObjectId 9ms  
+     ✓ GET /api/events (4)
+       ✓ returns an empty list and default pagination metadata when no upcoming events exist 9ms  
+       ✓ returns only upcoming non-cancelled events sorted by ascending date 136ms
+       ✓ supports page and limit query parameters for pagination 137ms
+       ✓ rejects invalid page or limit query parameters with HTTP 400 28ms
+     ✓ GET /api/events/:id (2)
+       ✓ returns HTTP 200 and the event details for a valid existing event ID 140ms
+       ✓ returns HTTP 400 when the event ID is not a valid ObjectId 5ms
+
+ Test Files  1 passed (1)
+      Tests  17 passed (17)
+   Start at  21:14:18
+   Duration  4.63s (tests 64%, setup 21%, import 12%, transform 3%)
+
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend> git diff --check
+warning: in the working copy of 'backend/src/middleware/validate.middleware.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'backend/src/routes/event.routes.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'backend/src/validators/event.validator.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'backend/tests/events/event.test.ts', LF will be replaced by CRLF the next time Git touches it
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend> git status
+On branch main
+Your branch is up to date with 'origin/main'.
+
+Changes not staged for commit:
+  (use "git add <file>..." to update what will be committed)
+  (use "git restore <file>..." to discard changes in working directory)
+        modified:   src/middleware/validate.middleware.ts
+        modified:   src/routes/event.routes.ts
+        modified:   src/validators/event.validator.ts
+        modified:   tests/events/event.test.ts
+
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+        ../package-lock.json
+        ../package.json
+        ../prompts/
+
+no changes added to commit (use "git add" and/or "git commit -a")
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend> git add src/middleware/validate.middleware.ts src/validators/event.validator.ts src/routes/event.routes.ts tests/events/event.test.ts
+warning: in the working copy of 'backend/src/middleware/validate.middleware.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'backend/src/routes/event.routes.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'backend/src/validators/event.validator.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'backend/tests/events/event.test.ts', LF will be replaced by CRLF the next time Git touches it
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend> git diff --cached --check
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend> git status
+On branch main
+Your branch is up to date with 'origin/main'.
+
+Changes to be committed:
+  (use "git restore --staged <file>..." to unstage)
+        modified:   src/middleware/validate.middleware.ts
+        modified:   src/routes/event.routes.ts
+        modified:   src/validators/event.validator.ts
+        modified:   tests/events/event.test.ts
+
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+        ../package-lock.json
+        ../package.json
+        ../prompts/
+
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend> git commit -m "feat(events): validate event ID route parameters" -m "Add reusable route parameter validation middleware using the existing validation helper. Introduce an event ID parameter schema that accepts only 24-character hexadecimal MongoDB ObjectIds. Apply validation to the public event details endpoint to reject invalid IDs with HTTP 400 and a consistent validation error response. Add an integration test covering invalid ObjectId input." -m "Co-authored-by: ChatGPT <noreply@openai.com>"
+[main 608be20] feat(events): validate event ID route parameters
+ 4 files changed, 36 insertions(+), 2 deletions(-)
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend> git push origin main
+Enumerating objects: 25, done.
+Counting objects: 100% (25/25), done.
+Delta compression using up to 8 threads
+Compressing objects: 100% (12/12), done.
+Writing objects: 100% (13/13), 1.53 KiB | 782.00 KiB/s, done.
+Total 13 (delta 11), reused 0 (delta 0), pack-reused 0 (from 0)
+remote: Resolving deltas: 100% (11/11), completed with 11 local objects.
+To https://github.com/swetha236-dot/event-ticket-booking-system.git
+   68c43ff..608be20  main -> main
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend> 
+
+GREEN confirmed (17/17 event tests passed) and commit 608be20 is pushed!
+
+Feature D (GET /api/events/:id) — Step 3 (Nonexistent Event): RED
+Requirement
+
+When a valid ObjectId does not match any event in MongoDB, GET /api/events/:id must return HTTP 404 with { success: false, message: 'Event not found.' }.
+
+What I Changed
+
+Added one failing test in event.test.ts generating a valid nonexistent ObjectId via new mongoose.Types.ObjectId().toString() and expecting HTTP 404.
+
+Why it should fail right now (RED): getEventByIdHandler in event.controller.ts does not check if (!event) yet, so it responds with HTTP 200 and { event: null } instead of 404.
+
+Run the Test Manually (RED Check)
+
+Inside backend in VS Code PowerShell, run:
+
+powershell
+npx vitest run tests/events/event.test.ts
+
+Please share the RED output here before I add the 404 check!
+
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend> npx vitest run tests/events/event.test.ts
+
+ RUN  v5.1.2 C:/Users/Home/OneDrive/Desktop/event ticket booking system/backend
+
+stderr | tests/events/event.test.ts
+getPath: MongoMemoryServer: Possible version conflict
+  SystemBinary version: "9.0.4"
+  Requested version:    "8.3.16"
+
+  Using SystemBinary!
+
+ ❯ tests/events/event.test.ts (18 tests | 1 failed) 2895ms
+   ❯ Events API (18)
+     ✓ POST /api/events (11)
+       ✓ rejects unauthenticated requests with HTTP 401 80ms
+       ✓ rejects authenticated non-admin users with HTTP 403 275ms
+       ✓ creates an event in MongoDB when requested by an authenticated admin 154ms
+       ✓ initializes availableSeats from totalSeats, defaults status to upcoming, and includes timestamps 137ms
+       ✓ rejects event creation with HTTP 400 when title is missing or empty 140ms
+       ✓ rejects event creation with HTTP 400 when description or location is missing or empty 145ms
+       ✓ rejects event creation with HTTP 400 when date is missing, invalid, or in the past 140ms 
+       ✓ rejects event creation with HTTP 400 when ticketPrice is negative or invalid 140ms       
+       ✓ rejects event creation with HTTP 400 when totalSeats is zero, negative, decimal, or missing 143ms
+       ✓ rejects event creation with HTTP 400 when protected or unexpected fields are provided 174ms
+       ✓ rejects event creation with HTTP 401 when the token subject is not a valid ObjectId 8ms  
+     ✓ GET /api/events (4)
+       ✓ returns an empty list and default pagination metadata when no upcoming events exist 14ms 
+       ✓ returns only upcoming non-cancelled events sorted by ascending date 139ms
+       ✓ supports page and limit query parameters for pagination 138ms
+       ✓ rejects invalid page or limit query parameters with HTTP 400 27ms
+     ❯ GET /api/events/:id (3)
+       ✓ returns HTTP 200 and the event details for a valid existing event ID 135ms
+       ✓ returns HTTP 400 when the event ID is not a valid ObjectId 5ms
+       × returns HTTP 404 when the event does not exist 15ms
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/events/event.test.ts > Events API > GET /api/events/:id > returns HTTP 404 when the event does not exist
+AssertionError: expected 200 to be 404 // Object.is equality
+
+- Expected
++ Received
+
+- 404
++ 200
+
+ ❯ tests/events/event.test.ts:519:31
+    517|       const response = await request(app).get(`/api/events/${nonexistentId}`);
+    518|
+    519|       expect(response.status).toBe(404);
+       |                               ^
+    520|       expect(response.body.success).toBe(false);
+    521|       expect(response.body.message).toBe('Event not found.');
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 17 passed (18)
+   Start at  21:38:13
+   Duration  5.23s (tests 58%, setup 26%, import 13%, transform 3%)
+
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend> 
+Feature D (GET /api/events/:id) — Step 3 (Nonexistent Event): GREEN
+
+I updated getEventByIdHandler in event.controller.ts to check if (!event) and return HTTP 404 ({ success: false, message: 'Event not found.' }), matching your existing pattern in auth.controller.ts.
+
+Run Full Suite & Build Manually (GREEN + Regression Check)
+
+Inside backend in VS Code PowerShell, run:
+
+powershell
+npm test
+npm run build
+
+Please share the GREEN output here! Once verified (and committed if you want to commit this step now), we will start Feature E: Update Event (PUT /api/events/:id).
+
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend> npx vitest run tests/events/event.test.ts
+
+ RUN  v5.1.2 C:/Users/Home/OneDrive/Desktop/event ticket booking system/backend
+
+stderr | tests/events/event.test.ts
+getPath: MongoMemoryServer: Possible version conflict
+  SystemBinary version: "9.0.4"
+  Requested version:    "8.3.16"
+
+  Using SystemBinary!
+
+ ✓ tests/events/event.test.ts (17 tests) 2821ms
+   ✓ Events API (17)
+     ✓ POST /api/events (11)
+       ✓ rejects unauthenticated requests with HTTP 401 52ms
+       ✓ rejects authenticated non-admin users with HTTP 403 268ms
+       ✓ creates an event in MongoDB when requested by an authenticated admin 143ms
+       ✓ initializes availableSeats from totalSeats, defaults status to upcoming, and includes timestamps 190ms
+       ✓ rejects event creation with HTTP 400 when title is missing or empty 199ms
+       ✓ rejects event creation with HTTP 400 when description or location is missing or empty 154ms
+       ✓ rejects event creation with HTTP 400 when date is missing, invalid, or in the past 153ms 
+       ✓ rejects event creation with HTTP 400 when ticketPrice is negative or invalid 150ms       
+       ✓ rejects event creation with HTTP 400 when totalSeats is zero, negative, decimal, or missing 144ms
+       ✓ rejects event creation with HTTP 400 when protected or unexpected fields are provided 156ms
+       ✓ rejects event creation with HTTP 401 when the token subject is not a valid ObjectId 9ms  
+     ✓ GET /api/events (4)
+       ✓ returns an empty list and default pagination metadata when no upcoming events exist 9ms  
+       ✓ returns only upcoming non-cancelled events sorted by ascending date 136ms
+       ✓ supports page and limit query parameters for pagination 137ms
+       ✓ rejects invalid page or limit query parameters with HTTP 400 28ms
+     ✓ GET /api/events/:id (2)
+       ✓ returns HTTP 200 and the event details for a valid existing event ID 140ms
+       ✓ returns HTTP 400 when the event ID is not a valid ObjectId 5ms
+
+ Test Files  1 passed (1)
+      Tests  17 passed (17)
+   Start at  21:14:18
+   Duration  4.63s (tests 64%, setup 21%, import 12%, transform 3%)
+
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend> git diff --check
+warning: in the working copy of 'backend/src/middleware/validate.middleware.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'backend/src/routes/event.routes.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'backend/src/validators/event.validator.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'backend/tests/events/event.test.ts', LF will be replaced by CRLF the next time Git touches it
+
+That pasted output (Start at 21:14:18, 17 tests) is from the earlier Step 2 run before we added the 404 check.
+
+Please run the fresh check inside backend:
+
+powershell
+npm test
+npm run build
+
+Share the new output (should show 42 passed: 18 event tests + 24 auth tests) so we confirm GREEN!
+
+ RUN  v5.1.2 C:/Users/Home/OneDrive/Desktop/event ticket booking system/backend
+
+stderr | tests/events/event.test.ts
+getPath: MongoMemoryServer: Possible version conflict
+  SystemBinary version: "9.0.4"
+  Requested version:    "8.3.16"
+
+  Using SystemBinary!
+
+stderr | tests/auth.routes.test.ts
+getPath: MongoMemoryServer: Possible version conflict
+  SystemBinary version: "9.0.4"
+  Requested version:    "8.3.16"
+
+  Using SystemBinary!
+
+ ✓ tests/events/event.test.ts (18 tests) 3428ms
+   ✓ Events API (18)
+     ✓ POST /api/events (11)
+       ✓ rejects authenticated non-admin users with HTTP 403 353ms
+ ✓ tests/auth.routes.test.ts (24 tests) 5375ms
+   ✓ authentication routes (24)
+     ✓ POST /api/auth/register (11)
+       ✓ registers a user with normalized email and omits password fields 439ms
+       ✓ rejects duplicate email registration regardless of case or surrounding whitespace 639ms  
+       ✓ stores a bcrypt password hash in MongoDB and strips passwordHash from JSON output 653ms  
+     ✓ POST /api/auth/login (5)
+       ✓ logs in an existing user and returns a valid JWT without exposing passwordHash 522ms     
+       ✓ uses configurable JWT_EXPIRES_IN when generating login tokens 494ms
+       ✓ rejects login with an incorrect password 487ms
+
+ Test Files  2 passed (2)
+      Tests  42 passed (42)
+   Start at  21:41:57
+   Duration  7.73s (tests 67%, setup 20%, import 11%, transform 1%)
+
+
+> backend@1.0.0 build
+> tsc
+
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend> 
+
+GREEN confirmed! All 42/42 tests (18 in event.test.ts and 24 in auth.routes.test.ts) and npm run build passed.
+
+Now let's start Feature E: Update Event (PUT /api/events/:id).
+
+Feature E (PUT /api/events/:id) — Step 1: RED (Write One Failing Test)
+Requirement
+Only authenticated administrators can update events.
+Unauthenticated requests to PUT /api/events/:id must return HTTP 401 ("A bearer token is required.").
+What I Changed
+
+Added one failing test in event.test.ts sending PUT /api/events/:id without an Authorization header.
+
+Why it should fail right now (RED): event.routes.ts does not define PUT /:id yet, so Express responds with 404 instead of 401.
+
+Run the Test Manually (RED Check)
+
+Inside backend in VS Code PowerShell, run:
+
+powershell
+npx vitest run tests/events/event.test.ts
+
+Please share the RED output here before I wire up the PUT /:id route stub with authMiddleware!
+
+ RUN  v5.1.2 C:/Users/Home/OneDrive/Desktop/event ticket booking system/backend
+
+stderr | tests/events/event.test.ts
+getPath: MongoMemoryServer: Possible version conflict
+  SystemBinary version: "9.0.4"
+  Requested version:    "8.3.16"
+
+  Using SystemBinary!
+
+ ❯ tests/events/event.test.ts (19 tests | 1 failed) 2981ms
+   ❯ Events API (19)
+     ✓ POST /api/events (11)
+       ✓ rejects unauthenticated requests with HTTP 401 89ms
+       ✓ rejects authenticated non-admin users with HTTP 403 282ms
+       ✓ creates an event in MongoDB when requested by an authenticated admin 151ms
+       ✓ initializes availableSeats from totalSeats, defaults status to upcoming, and includes timestamps 138ms
+       ✓ rejects event creation with HTTP 400 when title is missing or empty 140ms
+       ✓ rejects event creation with HTTP 400 when description or location is missing or empty 144ms
+       ✓ rejects event creation with HTTP 400 when date is missing, invalid, or in the past 151ms 
+       ✓ rejects event creation with HTTP 400 when ticketPrice is negative or invalid 141ms       
+       ✓ rejects event creation with HTTP 400 when totalSeats is zero, negative, decimal, or missing 142ms
+       ✓ rejects event creation with HTTP 400 when protected or unexpected fields are provided 168ms
+       ✓ rejects event creation with HTTP 401 when the token subject is not a valid ObjectId 7ms  
+     ✓ GET /api/events (4)
+       ✓ returns an empty list and default pagination metadata when no upcoming events exist 12ms 
+       ✓ returns only upcoming non-cancelled events sorted by ascending date 142ms
+       ✓ supports page and limit query parameters for pagination 137ms
+       ✓ rejects invalid page or limit query parameters with HTTP 400 28ms
+     ✓ GET /api/events/:id (3)
+       ✓ returns HTTP 200 and the event details for a valid existing event ID 134ms
+       ✓ returns HTTP 400 when the event ID is not a valid ObjectId 6ms
+       ✓ returns HTTP 404 when the event does not exist 6ms
+     ❯ PUT /api/events/:id (1)
+       × rejects unauthenticated requests with HTTP 401 16ms
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/events/event.test.ts > Events API > PUT /api/events/:id > rejects unauthenticated requests with HTTP 401
+AssertionError: expected 404 to be 401 // Object.is equality
+
+- Expected
++ Received
+
+- 401
++ 404
+
+ ❯ tests/events/event.test.ts:532:31
+    530|         .send(validEventPayload);
+    531|
+    532|       expect(response.status).toBe(401);
+       |                               ^
+    533|       expect(response.body.success).toBe(false);
+    534|       expect(response.body.message).toBe('A bearer token is required.');
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 18 passed (19)
+   Start at  21:43:42
+   Duration  5.36s (tests 58%, setup 27%, import 13%, transform 3%)
+
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend> 
+Feature E (PUT /api/events/:id) — Step 1: GREEN (Minimum Production Code)
+
+I added eventRouter.put('/:id', authMiddleware, ...) with a 501 placeholder in event.routes.ts, reusing authMiddleware just like Cycle 1 did for POST /api/events.
+
+Run the Test Manually (GREEN Check)
+
+Inside backend in VS Code PowerShell, run:
+
+powershell
+npx vitest run tests/events/event.test.ts
+
+Please share the GREEN output here before we add Step 2 (403 for authenticated non-admin users)!
+
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend> npx vitest run tests/events/event.test.ts
+
+ RUN  v5.1.2 C:/Users/Home/OneDrive/Desktop/event ticket booking system/backend
+
+stderr | tests/events/event.test.ts
+getPath: MongoMemoryServer: Possible version conflict
+  SystemBinary version: "9.0.4"
+  Requested version:    "8.3.16"
+
+  Using SystemBinary!
+
+ ✓ tests/events/event.test.ts (19 tests) 2878ms
+   ✓ Events API (19)
+     ✓ POST /api/events (11)
+       ✓ rejects unauthenticated requests with HTTP 401 74ms
+       ✓ rejects authenticated non-admin users with HTTP 403 323ms
+       ✓ creates an event in MongoDB when requested by an authenticated admin 200ms
+       ✓ initializes availableSeats from totalSeats, defaults status to upcoming, and includes timestamps 146ms
+       ✓ rejects event creation with HTTP 400 when title is missing or empty 141ms
+       ✓ rejects event creation with HTTP 400 when description or location is missing or empty 145ms
+       ✓ rejects event creation with HTTP 400 when date is missing, invalid, or in the past 139ms 
+       ✓ rejects event creation with HTTP 400 when ticketPrice is negative or invalid 138ms       
+       ✓ rejects event creation with HTTP 400 when totalSeats is zero, negative, decimal, or missing 142ms
+       ✓ rejects event creation with HTTP 400 when protected or unexpected fields are provided 146ms
+       ✓ rejects event creation with HTTP 401 when the token subject is not a valid ObjectId 7ms  
+     ✓ GET /api/events (4)
+       ✓ returns an empty list and default pagination metadata when no upcoming events exist 11ms 
+       ✓ returns only upcoming non-cancelled events sorted by ascending date 142ms
+       ✓ supports page and limit query parameters for pagination 136ms
+       ✓ rejects invalid page or limit query parameters with HTTP 400 27ms
+     ✓ GET /api/events/:id (3)
+       ✓ returns HTTP 200 and the event details for a valid existing event ID 136ms
+       ✓ returns HTTP 400 when the event ID is not a valid ObjectId 4ms
+       ✓ returns HTTP 404 when the event does not exist 6ms
+     ✓ PUT /api/events/:id (1)
+       ✓ rejects unauthenticated requests with HTTP 401 4ms
+
+ Test Files  1 passed (1)
+      Tests  19 passed (19)
+   Start at  21:45:16
+   Duration  4.73s (tests 64%, setup 21%, import 13%, transform 2%)
+
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend> npm test
+>> npm run build
+
+> backend@1.0.0 test
+> vitest run
+
+
+ RUN  v5.1.2 C:/Users/Home/OneDrive/Desktop/event ticket booking system/backend
+
+stderr | tests/events/event.test.ts
+getPath: MongoMemoryServer: Possible version conflict
+  SystemBinary version: "9.0.4"
+  Requested version:    "8.3.16"
+
+  Using SystemBinary!
+
+stderr | tests/auth.routes.test.ts
+getPath: MongoMemoryServer: Possible version conflict
+  SystemBinary version: "9.0.4"
+  Requested version:    "8.3.16"
+
+  Using SystemBinary!
+
+ ✓ tests/events/event.test.ts (19 tests) 3191ms
+   ✓ Events API (19)
+     ✓ POST /api/events (11)
+       ✓ rejects authenticated non-admin users with HTTP 403 308ms
+ ✓ tests/auth.routes.test.ts (24 tests) 5154ms
+   ✓ authentication routes (24)
+     ✓ POST /api/auth/register (11)
+       ✓ registers a user with normalized email and omits password fields 386ms
+       ✓ rejects duplicate email registration regardless of case or surrounding whitespace 638ms  
+       ✓ stores a bcrypt password hash in MongoDB and strips passwordHash from JSON output 624ms  
+       ✓ assigns the default "user" role on public registration 301ms
+     ✓ POST /api/auth/login (5)
+       ✓ logs in an existing user and returns a valid JWT without exposing passwordHash 514ms     
+       ✓ uses configurable JWT_EXPIRES_IN when generating login tokens 486ms
+       ✓ rejects login with an incorrect password 510ms
+
+ Test Files  2 passed (2)
+      Tests  43 passed (43)
+   Start at  22:00:25
+   Duration  7.91s (tests 62%, setup 23%, import 13%, transform 1%)
+
+
+> backend@1.0.0 build
+> tsc
+
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend> git status
+On branch main
+Your branch is up to date with 'origin/main'.
+
+Changes not staged for commit:
+  (use "git add <file>..." to update what will be committed)
+  (use "git restore <file>..." to discard changes in working directory)
+        modified:   src/routes/event.routes.ts
+        modified:   tests/events/event.test.ts
+
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+        ../package-lock.json
+        ../package.json
+        ../prompts/
+
+no changes added to commit (use "git add" and/or "git commit -a")
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend> git diff --check
+warning: in the working copy of 'backend/src/routes/event.routes.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'backend/tests/events/event.test.ts', LF will be replaced by CRLF the next time Git touches it
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend> git add src/services/event.service.ts src/controllers/event.controller.ts src/routes/event.routes.ts src/middleware/validate.middleware.ts src/validators/event.validator.ts tests/events/event.test.ts
+warning: in the working copy of 'backend/src/routes/event.routes.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'backend/tests/events/event.test.ts', LF will be replaced by CRLF the next time Git touches it
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend> git commit -m "feat(events): complete event details retrieval by ID" -m "Implement public event details retrieval using MongoDB ObjectIds. Return HTTP 200 for existing events, HTTP 400 for invalid ObjectId parameters, and HTTP 404 when a valid ObjectId does not match an existing event. Add reusable route parameter validation and integration tests covering successful retrieval and error scenarios." -m "Co-authored-by: ChatGPT <noreply@openai.com>"
+[main 8a2905d] feat(events): complete event details retrieval by ID
+ 2 files changed, 19 insertions(+)
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend> git push origin main
+Enumerating objects: 17, done.
+Counting objects: 100% (17/17), done.
+Delta compression using up to 8 threads
+Compressing objects: 100% (8/8), done.
+Writing objects: 100% (9/9), 1.05 KiB | 1.05 MiB/s, done.
+Total 9 (delta 7), reused 0 (delta 0), pack-reused 0 (from 0)
+remote: Resolving deltas: 100% (7/7), completed with 7 local objects.
+To https://github.com/swetha236-dot/event-ticket-booking-system.git
+   51e203f..8a2905d  main -> main
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend> 
+
+GREEN confirmed (43/43 tests passed, tsc succeeded) and commit 8a2905d is pushed!
+
+Feature E (PUT /api/events/:id) — Step 2 (Non-Admin Authorization): RED
+Requirement
+
+Authenticated regular ('user' role) accounts must be rejected with HTTP 403 ("Administrator access is required.") when attempting to update an event.
+
+What I Changed
+
+Added one failing test in event.test.ts registering a regular user and sending PUT /api/events/:id.
+
+Why it should fail right now (RED): PUT /:id in event.routes.ts only uses authMiddleware without requireAdmin, so it returns 501 instead of 403.
+
+Run the Test Manually (RED Check)
+
+Inside backend in VS Code PowerShell, run:
+
+powershell
+npx vitest run tests/events/event.test.ts
+
+Please share the RED output here before I add requireAdmin!
+
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend> npx vitest run tests/events/event.test.ts
+
+ RUN  v5.1.2 C:/Users/Home/OneDrive/Desktop/event ticket booking system/backend
+
+stderr | tests/events/event.test.ts
+getPath: MongoMemoryServer: Possible version conflict
+  SystemBinary version: "9.0.4"
+  Requested version:    "8.3.16"
+
+  Using SystemBinary!
+
+ ❯ tests/events/event.test.ts (20 tests | 1 failed) 3338ms
+   ❯ Events API (20)
+     ✓ POST /api/events (11)
+       ✓ rejects unauthenticated requests with HTTP 401 78ms
+       ✓ rejects authenticated non-admin users with HTTP 403 271ms
+       ✓ creates an event in MongoDB when requested by an authenticated admin 157ms
+       ✓ initializes availableSeats from totalSeats, defaults status to upcoming, and includes timestamps 140ms
+       ✓ rejects event creation with HTTP 400 when title is missing or empty 142ms
+       ✓ rejects event creation with HTTP 400 when description or location is missing or empty 162ms
+       ✓ rejects event creation with HTTP 400 when date is missing, invalid, or in the past 170ms 
+       ✓ rejects event creation with HTTP 400 when ticketPrice is negative or invalid 139ms       
+       ✓ rejects event creation with HTTP 400 when totalSeats is zero, negative, decimal, or missing 147ms
+       ✓ rejects event creation with HTTP 400 when protected or unexpected fields are provided 180ms
+       ✓ rejects event creation with HTTP 401 when the token subject is not a valid ObjectId 11ms 
+     ✓ GET /api/events (4)
+       ✓ returns an empty list and default pagination metadata when no upcoming events exist 14ms 
+       ✓ returns only upcoming non-cancelled events sorted by ascending date 139ms
+       ✓ supports page and limit query parameters for pagination 136ms
+       ✓ rejects invalid page or limit query parameters with HTTP 400 28ms
+     ✓ GET /api/events/:id (3)
+       ✓ returns HTTP 200 and the event details for a valid existing event ID 134ms
+       ✓ returns HTTP 400 when the event ID is not a valid ObjectId 5ms
+       ✓ returns HTTP 404 when the event does not exist 6ms
+     ❯ PUT /api/events/:id (2)
+       ✓ rejects unauthenticated requests with HTTP 401 6ms
+       × rejects authenticated non-admin users with HTTP 403 277ms
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/events/event.test.ts > Events API > PUT /api/events/:id > rejects authenticated non-admin users with HTTP 403
+AssertionError: expected 501 to be 403 // Object.is equality
+
+- Expected
++ Received
+
+- 403
++ 501
+
+ ❯ tests/events/event.test.ts:554:31
+    552|         .send(validEventPayload);
+    553|
+    554|       expect(response.status).toBe(403);
+       |                               ^
+    555|       expect(response.body.success).toBe(false);
+    556|       expect(response.body.message).toBe('Administrator access is required.');
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 19 passed (20)
+   Start at  22:14:19
+   Duration  5.96s (tests 59%, setup 26%, import 12%, transform 3%)
+
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend> 
+Feature E (PUT /api/events/:id) — Step 2 (Non-Admin Authorization): GREEN
+
+I added requireAdmin after authMiddleware on PUT /:id in event.routes.ts, matching POST /.
+
+Run the Test Manually (GREEN Check)
+
+Inside backend in VS Code PowerShell, run:
+
+powershell
+npx vitest run tests/events/event.test.ts
+
+Please share the GREEN output here before we add Step 3 (admin successfully updates an event)!
+
+passed all test...continue next
+continue
+Feature E (PUT /api/events/:id) — Step 3 (Admin Event Update): RED
+Requirement
+Authenticated administrators can update an existing event via PUT /api/events/:id and receive HTTP 200 with the updated event.
+Updating totalSeats must preserve already-booked seat inventory (availableSeats = newTotalSeats - (oldTotalSeats - oldAvailableSeats)), and updatedAt must update automatically.
+What I Changed
+
+I added one failing test in event.test.ts:
+
+Creates an event with totalSeats: 100 and availableSeats: 90 (10 seats booked).
+Sends PUT /api/events/:id as an admin with totalSeats: 120 and updated fields.
+Expects HTTP 200, availableSeats: 110, and updated MongoDB persistence.
+
+Why it should fail right now (RED): PUT /:id in event.routes.ts still returns the 501 placeholder.
+
+Run the Test Manually (RED Check)
+
+Inside backend in VS Code PowerShell, run:
+
+powershell
+npx vitest run tests/events/event.test.ts
+
+Please share the RED output here before I implement updateEvent and updateEventHandler!
+
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend> npx vitest run tests/events/event.test.ts
+
+ RUN  v5.1.2 C:/Users/Home/OneDrive/Desktop/event ticket booking system/backend
+
+stderr | tests/events/event.test.ts
+getPath: MongoMemoryServer: Possible version conflict
+  SystemBinary version: "9.0.4"
+  Requested version:    "8.3.16"
+
+  Using SystemBinary!
+
+ ❯ tests/events/event.test.ts (21 tests | 1 failed) 3470ms
+   ❯ Events API (21)
+     ✓ POST /api/events (11)
+       ✓ rejects unauthenticated requests with HTTP 401 102ms
+       ✓ rejects authenticated non-admin users with HTTP 403 298ms
+       ✓ creates an event in MongoDB when requested by an authenticated admin 155ms
+       ✓ initializes availableSeats from totalSeats, defaults status to upcoming, and includes timestamps 171ms
+       ✓ rejects event creation with HTTP 400 when title is missing or empty 186ms
+       ✓ rejects event creation with HTTP 400 when description or location is missing or empty 147ms
+       ✓ rejects event creation with HTTP 400 when date is missing, invalid, or in the past 147ms 
+       ✓ rejects event creation with HTTP 400 when ticketPrice is negative or invalid 174ms       
+       ✓ rejects event creation with HTTP 400 when totalSeats is zero, negative, decimal, or missing 166ms
+       ✓ rejects event creation with HTTP 400 when protected or unexpected fields are provided 178ms
+       ✓ rejects event creation with HTTP 401 when the token subject is not a valid ObjectId 7ms  
+     ✓ GET /api/events (4)
+       ✓ returns an empty list and default pagination metadata when no upcoming events exist 13ms 
+       ✓ returns only upcoming non-cancelled events sorted by ascending date 140ms
+       ✓ supports page and limit query parameters for pagination 138ms
+       ✓ rejects invalid page or limit query parameters with HTTP 400 31ms
+     ✓ GET /api/events/:id (3)
+       ✓ returns HTTP 200 and the event details for a valid existing event ID 138ms
+       ✓ returns HTTP 400 when the event ID is not a valid ObjectId 4ms
+       ✓ returns HTTP 404 when the event does not exist 6ms
+     ❯ PUT /api/events/:id (3)
+       ✓ rejects unauthenticated requests with HTTP 401 5ms
+       ✓ rejects authenticated non-admin users with HTTP 403 254ms
+       × updates an existing event in MongoDB when requested by an authenticated admin 142ms      
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/events/event.test.ts > Events API > PUT /api/events/:id > updates an existing event in MongoDB when requested by an authenticated admin
+AssertionError: expected 501 to be 200 // Object.is equality
+
+- Expected
++ Received
+
+- 200
++ 501
+
+ ❯ tests/events/event.test.ts:587:31
+    585|         .send(updatedPayload);
+    586|
+    587|       expect(response.status).toBe(200);
+       |                               ^
+    588|       expect(response.body.success).toBe(true);
+    589|       expect(response.body.data.event).toMatchObject({
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 20 passed (21)
+   Start at  22:34:46
+   Duration  5.72s (tests 63%, setup 23%, import 11%, transform 2%)
+
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend> 
+Feature E (PUT /api/events/:id) — Step 3 (Admin Event Update): GREEN
+
+I implemented the full-replacement update flow across your existing layers:
+
+event.validator.ts: Exported validateUpdateEvent reusing the strict createEventSchema (no duplicate validation logic; enforces valid future dates, positive integer seats, and rejects availableSeats, status, or unexpected fields).
+event.service.ts: Added updateEventById(eventId, input) which finds the event, computes bookedSeats = existingEvent.totalSeats - existingEvent.availableSeats, sets availableSeats = input.totalSeats - bookedSeats, and calls existingEvent.save() (which automatically updates updatedAt).
+event.controller.ts: Added updateEventHandler returning 404 if not found and 200 ({ success: true, data: { event } }) on success.
+event.routes.ts: Wired PUT /:id with authMiddleware → requireAdmin → validateEventIdParam → validateUpdateEvent → updateEventHandler.
+Run the Test Manually (GREEN Check)
+
+Inside backend in VS Code PowerShell, run:
+
+powershell
+npx vitest run tests/events/event.test.ts
+
+Please share the GREEN output here! Next, we'll test the PUT edge cases (400 invalid ID / invalid fields / protected fields, 404 nonexistent event, and 409 when totalSeats is reduced below already-booked seats).
+
+verify and add
+I verified the full test suite and TypeScript build and created the Events API documentation in 
+events-api.md
+.
+
+Final Verification Output
+npm test (vitest run in backend): 2 test files passed, 53 tests passed (53) — exit code 0
+event.test.ts
+: 29 passed (POST 11, GET / 4, GET /:id 3, PUT /:id 6, DELETE /:id 5)
+auth.routes.test.ts
+: 24 passed
+npm run build (tsc in backend): 0 errors — exit code 0
+Section 14 Final Report
+1. Implemented Features
+Admin Event Creation (POST /api/events): JWT + admin-only creation, strict Zod validation (title, description, location, future date, non-negative ticketPrice, positive integer totalSeats), server-initialized availableSeats from totalSeats, default status: 'upcoming', createdBy ObjectId guard, and server timestamps.
+Public Upcoming Event Listing (GET /api/events): Filters status: 'upcoming' and date > now, sorts ascending by date, validates page (default 1) and limit (default 10, max 100), and returns pagination metadata.
+Public Event Details (GET /api/events/:id): 24-hex ObjectId param validation (400), 404 when missing, 200 with serialized PublicEvent.
+Admin Event Update (PUT /api/events/:id): Full replacement semantics reusing strict Zod validation, recalculating availableSeats = newTotalSeats - (oldTotalSeats - oldAvailableSeats), rejecting totalSeats < bookedSeats with 409, and updating updatedAt.
+Admin Event Soft Cancellation (DELETE /api/events/:id): Sets status: 'cancelled' while keeping the document and seat counts intact, excluding cancelled events from GET /api/events, and rejecting duplicate cancellation with 409.
+2. API Endpoints
+POST /api/events (Admin)
+GET /api/events (Public)
+GET /api/events/:id (Public)
+PUT /api/events/:id (Admin)
+DELETE /api/events/:id (Admin)
+Documented in 
+events-api.md
+.
+
+3. Files Created or Modified
+event.model.ts
+ — Mongoose Event schema, EVENT_STATUSES, seat constraints, timestamps, { status: 1, date: 1 } index
+event.service.ts
+ — EventError, createEvent, listUpcomingEvents, getEventById, updateEventById, cancelEventById
+event.controller.ts
+ — Route handlers + shared sendEventOrNotFound helper
+event.validator.ts
+ — Zod body, query, and 24-hex ObjectId param validators
+event.routes.ts
+ — /api/events route wiring
+validate.middleware.ts
+ — Shared validateBody, validateQuery (via res.locals.validatedQuery for Express 5), and validateParams
+auth.validator.ts
+ — Reused shared validateBody
+app.ts
+ — Centralized EventError handling in errorHandler
+event.test.ts
+ — 29 Events API tests
+events-api.md
+ — Endpoint, schema, and error documentation
+4–5. Test Counts
+Total tests in backend: 53 (29 Events + 24 Auth)
+Passing: 53 | Failing: 0 (verified via npm test after all edits)
+6–7. TDD Cycles & Honest Verification Notes
+Verified RED → GREEN cycles observed in pasted/executed runs:
+Cycle 3 defaults (availableSeats, status, timestamps), description/location, date, ticketPrice, totalSeats, .strict() protected/unexpected fields, invalid createdBy ObjectId, GET /api/events empty list & pagination params & invalid query validation, GET /api/events/:id (200, 400, 404), PUT /api/events/:id (401, 403, 200, 409), DELETE /api/events/:id (401, 403, 200, 409).
+Verification-only tests (functionality already existed from an earlier step, not independent RED → GREEN):
+GET /api/events upcoming filter + ascending sort (already present in listUpcomingEvents).
+PUT /api/events/:id 400/404 & invalid/protected fields (reused validateEventIdParam, validateUpdateEvent, 404 guard).
+DELETE /api/events/:id 400/404 (reused validateEventIdParam, 404 guard).
+Note on manual intermediate steps: A few intermediate GREEN runs were reported as passing verbally by you before pushing, and all 53 tests were subsequently confirmed passing together in the final npm test execution above.
+8. Security Measures Implemented
+HS256 JWT verification (authMiddleware) + server-side role enforcement (requireAdmin).
+Strict Zod .strict() schemas blocking mass-assignment of availableSeats, status, createdBy, createdAt, updatedAt, and unknown fields.
+24-hex ObjectId validation on :id params and createdBy before database queries.
+Centralized error handler in 
+app.ts
+ returning generic messages without stack traces.
+9. Git Commits Observed in History (git log -n 12 + earlier Events commits)
+5c50e36, fb14457, a4c40ce, e6e8b39, ceb73fd, 68c43ff, 608be20, 51e203f, 8a2905d, 8d3180a, 88d1552, e64388b, 7d42490, f923f7b, 7a77a32.
+10. Remaining Issues / Next Manual Steps
+Test runner: The project uses Vitest (vitest run), not Jest.
+Bookings module: Not implemented yet; booking consistency is currently upheld by seat-delta math, 409 underflow prevention, and soft cancellation (status: 'cancelled').
+Commit the new docs (and export conversation logs): From the repository root in PowerShell, commit 
+events-api.md
+ manually:
+powershell
+
+
+git add docs/events-api.md
+git commit -m "docs(events): add Events API documentation" -m "AI-assisted: Documented all five /api/events endpoints, schemas, validation rules, and error responses." -m "Manual: Verified full test suite and TypeScript build, reviewed docs, and committed." -m "Co-authored-by: Gemini <AI@users.noreply.github.com>"
+git push origin main
+(Also export and commit your session logs inside prompts/ separately, and check whether root package.json / package-lock.json should be removed or ignored rather than committed.)
+

@@ -1,0 +1,694 @@
+# Task: Implement User Authentication and Registration Using Strict TDD
+
+Act as a Senior Software Engineer specializing in Test-Driven Development (TDD), clean code, secure authentication, and full-stack application development.
+
+I am developing an Event Ticket Booking System as part of an Incubyte Software Craftsperson assessment.
+
+Your task is to implement the complete User Authentication and Registration module using a strict Test-Driven Development workflow.
+
+## 1. Existing Project Context
+
+The project already has:
+
+- GitHub repository initialized.
+- Node.js + Express + TypeScript backend initialized.
+- MongoDB connection successfully configured using Mongoose.
+- Existing User model.
+- Existing authentication controllers.
+- Existing authentication routes.
+- Existing Zod validators.
+- Existing JWT authentication middleware.
+
+### Technology Stack
+
+- Node.js
+- Express.js
+- TypeScript
+- MongoDB
+- Mongoose
+- bcryptjs
+- jsonwebtoken
+- Zod
+- Vitest
+- Supertest
+- MongoDB Memory Server
+
+IMPORTANT: Vitest is already the selected testing framework. Do not replace it with Jest.
+
+## 2. Mandatory TDD Workflow
+
+Follow the actual RED → GREEN → REFACTOR cycle.
+
+For EVERY feature:
+
+1. RED: Write a test before implementing the corresponding functionality.
+2. Run the test and confirm that it fails for the expected reason.
+3. GREEN: Write the minimum production code required to pass the test.
+4. Run the test again and confirm that it passes.
+5. REFACTOR: Improve code quality without changing functionality.
+6. Run the relevant tests again to ensure nothing breaks.
+
+Never implement the entire feature first and write tests afterward.
+
+Never write tests merely to match existing implementation without evaluating the requirements.
+
+## 3. Features to Implement
+
+### User Registration
+
+- Register with name, email and password.
+- Validate user input using Zod.
+- Reject invalid email addresses.
+- Reject missing or weak passwords.
+- Prevent duplicate email registration.
+- Normalize email addresses.
+- Hash passwords using bcryptjs.
+- Never store plain-text passwords.
+- Assign the default role as "user".
+- Never allow public registration to assign an admin role.
+- Return safe user information without password hashes.
+
+### User Login
+
+- Authenticate using email and password.
+- Verify passwords using bcryptjs.
+- Reject incorrect credentials.
+- Generate JWT access tokens.
+- Configure token expiration.
+- Keep JWT secrets in environment variables.
+- Never expose password hashes.
+
+### Protected Routes
+
+- Implement JWT authentication middleware.
+- Reject requests without a Bearer token.
+- Reject invalid or expired tokens.
+- Allow authenticated users to access protected routes.
+- Implement GET /api/auth/me.
+
+### Role Management
+
+- Support user and admin roles.
+- Default newly registered users to the user role.
+- Ensure users cannot escalate their own privileges.
+
+## 4. Required Test Cases
+
+Write automated tests using Vitest and Supertest.
+
+Registration:
+- Successful registration.
+- Invalid email.
+- Missing name.
+- Missing password.
+- Password shorter than the minimum length.
+- Duplicate email.
+- Password is hashed in MongoDB.
+- Password hash is never returned in API responses.
+- Default role is user.
+- Admin role cannot be assigned through public registration.
+
+Login:
+- Successful login.
+- Incorrect password.
+- Non-existent email.
+- Missing credentials.
+- Successful login returns a valid JWT.
+
+Authentication:
+- Request without token.
+- Invalid token.
+- Expired token.
+- Valid token.
+- Access current-user endpoint.
+- Non-existent user associated with a valid token.
+
+Use MongoDB Memory Server for isolated automated tests. Never run destructive test operations against the actual development or production database.
+
+## 5. GitHub Workflow - VERY IMPORTANT
+
+I want frequent, meaningful GitHub commits and pushes throughout development.
+
+Do not wait until the entire authentication module is completed to push everything.
+
+Follow this workflow:
+
+1. Inspect the existing Git repository, branch, remotes and working tree before making changes.
+2. Never overwrite or discard my existing work.
+3. Implement one small TDD cycle at a time.
+4. After completing a meaningful RED → GREEN → REFACTOR cycle, review the changes.
+5. Run relevant tests and confirm they pass.
+6. Create a meaningful Git commit.
+7. Push the commit to the existing GitHub remote.
+8. Continue with the next feature.
+
+Suggested commit sequence:
+
+- test: add registration validation tests
+- feat: implement user registration
+- test: add duplicate email registration tests
+- feat: handle duplicate email registration
+- test: add password hashing tests
+- feat: implement secure password hashing
+- test: add login authentication tests
+- feat: implement JWT login
+- test: add authentication middleware tests
+- feat: secure protected routes
+- test: add current user endpoint tests
+- refactor: improve authentication module
+
+Adjust commit boundaries based on actual TDD progress.
+
+IMPORTANT GIT RULES:
+
+- Do not commit failing or incomplete implementation as a completed feature.
+- Push after each meaningful completed TDD cycle.
+- Never use git push --force.
+- Never use git reset --hard.
+- Never delete or overwrite existing commits.
+- Never commit .env, database credentials, JWT secrets or personal information.
+- Verify git status before every commit.
+- Preserve existing branches and remote configuration.
+- Include the AI co-author commit trailer required by the assessment, following its exact specified format.
+- Do not fabricate commit trailers.
+
+If a push fails, investigate and resolve the issue without destroying existing work.
+
+## 6. Code Quality Requirements
+
+- Follow clean code principles.
+- Maintain separation of concerns.
+- Use controllers, services, models, routes, validators and middleware appropriately.
+- Use TypeScript types properly.
+- Avoid unnecessary code duplication.
+- Handle errors consistently.
+- Do not introduce unnecessary dependencies.
+- Maintain the existing architecture wherever possible.
+
+## 7. Assessment Documentation
+
+The assessment requires original AI conversation history to be stored in the root-level prompts/ directory.
+
+Do not summarize, edit or fabricate conversation history.
+
+If you have access to an exact, unedited export, preserve it in the required format. If you cannot export the conversation, inform me rather than generating a substitute.
+
+## 8. Execution Instructions
+
+Before making changes:
+
+1. Inspect the entire existing backend structure.
+2. Inspect package.json and existing dependencies.
+3. Inspect all existing authentication-related files.
+4. Inspect the Git working tree and remote configuration.
+5. Identify incomplete implementations and potential bugs.
+6. Present a short implementation plan.
+
+Then implement the features using strict TDD.
+
+Do not unnecessarily recreate existing files or duplicate existing functionality.
+
+After each meaningful TDD cycle, report:
+
+- Feature completed.
+- Test written.
+- RED result.
+- GREEN result.
+- Refactoring performed.
+- Test results.
+- Git commit hash.
+- GitHub push status.
+
+Work incrementally and transparently.
+
+My priority is not simply getting working authentication code. My priority is demonstrating genuine TDD practices, clean code, meaningful Git history and a well-tested implementation suitable for a professional software engineering assessment.
+
+Running the existing backend test suite and TypeScript build to inspect the current baseline before presenting the findings and TDD plan.
+…\event ticket booking system $
+cd backend; npm test; npm run build
+
+> backend@1.0.0 test
+> vitest run
+
+
+ RUN  v5.1.2 C:/Users/Home/OneDrive/Desktop/event ticket booking system/backend
+
+stderr | tests/auth.routes.test.ts
+Starting the MongoMemoryServer Instance failed, enable debug log for more information. Error:
+ DownloadError: Download failed for url "https://fastdl.mongodb.org/windows/mongodb-windows-x86_64-8.3.16.zip", Details:
+getaddrinfo ENOTFOUND fastdl.mongodb.org
+    at RedirectableRequest.<anonymous> (C:\Users\Home\OneDrive\Desktop\event ticket booking system\node_modules\mongodb-memory-server-core\lib\util\MongoBinaryDownload.js:480:24)
+    at RedirectableRequest.emit (node:events:521:24)
+    at eventHandlers.<computed> (C:\Users\Home\OneDrive\Desktop\event ticket booking system\node_modules\follow-redirects\index.js:56:24)
+    at ClientRequest.emit (node:events:509:20)
+    at emitErrorEvent (node:_http_client:112:11)
+    at TLSSocket.socketErrorListener (node:_http_client:747:5)
+    at TLSSocket.emit (node:events:509:20)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3)
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+  url: 'https://fastdl.mongodb.org/windows/mongodb-windows-x86_64-8.3.16.zip',
+  msg: 'getaddrinfo ENOTFOUND fastdl.mongodb.org',
+  code: 'ENOTFOUND',
+  maxRetries: 3,
+  attempts: 3
+}
+
+ ❯ tests/auth.routes.test.ts (2 tests | 2 skipped) 6871ms
+   ↓ authentication routes (2)
+     ↓ rejects invalid registration input before accessing the database
+     ↓ requires a bearer token for the current-user route
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/auth.routes.test.ts [ tests/auth.routes.test.ts ]
+Error: Download failed for url "https://fastdl.mongodb.org/windows/mongodb-windows-x86_64-8.3.16.zip", Details:
+getaddrinfo ENOTFOUND fastdl.mongodb.org
+ ❯ RedirectableRequest.<anonymous> ../node_modules/mongodb-memory-server-core/src/util/MongoBinaryDownload.ts:689:16
+ ❯ eventHandlers.<computed> ../node_modules/follow-redirects/index.js:56:24
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 skipped (2)
+   Start at  11:17:19
+   Duration  13.72s (tests 52%, setup 28%, import 18%, transform 2%)
+
+
+> backend@1.0.0 build
+> tsc
+1. Inspection Summary
+Repository & Git State
+Branch / Remote: main, tracking origin/main (https://github.com/swetha236-dot/event-ticket-booking-system.git), currently ahead by 1 commit (0dbf89e — Configure MongoDB database connection).
+Modified (unstaged):
+backend/.env.example
+backend/package.json & backend/package-lock.json
+backend/src/app.ts
+Untracked files:
+Auth implementation & config: user.model.ts, auth.validator.ts, auth.service.ts, auth.controller.ts, auth.middleware.ts, auth.routes.ts
+Test setup: vitest.config.ts, setup.ts, auth.routes.test.ts
+Root-level duplicates: package.json and package-lock.json (plus node_modules/)
+Baseline Verification
+npm run build (tsc in backend/): Passed (exit code 0).
+npm test (vitest run in backend/): Failed in tests/auth.routes.test.ts (2 tests skipped) because MongoMemoryServer attempted to download mongodb-windows-x86_64-8.3.16.zip and failed with ENOTFOUND fastdl.mongodb.org inside the offline sandbox.
+2. Incomplete Implementations & Potential Bugs Identified
+Role Management Missing:
+user.model.ts has no role field ('user' | 'admin', defaulting to 'user').
+auth.service.ts (PublicUser, createAuthResult, registerUser, getCurrentUser) does not return or persist role, and JWT payloads do not carry role.
+Public registration relies only on Zod .strict() in auth.validator.ts rather than also explicitly enforcing role: 'user' at the service/model boundary so privileges can never be escalated.
+Test Environment Missing JWT_SECRET:
+setup.ts does not set process.env.JWT_SECRET (at least 32 bytes required by auth.service.ts and auth.middleware.ts), so any test calling registration, login, or token verification will fail with a 500 error.
+Token Expiration Not Configurable:
+auth.service.ts hardcodes expiresIn: '1h' instead of reading from process.env.JWT_EXPIRES_IN (with a sensible default) and documenting it in backend/.env.example.
+Error Handling Gaps:
+app.ts lacks a centralized JSON error-handling middleware (so unexpected errors or malformed JSON payloads passed to next(error) are not formatted consistently).
+auth.controller.ts: getCurrentUser(userId) calls User.findById(userId) without validating whether userId is a valid MongoDB ObjectId, which would cause a Mongoose CastError (500) for tokens with non-ObjectId sub claims. Also, getCurrentUser currently only selects 'name email' (omitting role).
+Auth Middleware Edge Cases:
+auth.middleware.ts checks typeof payload.sub !== 'string', but does not reject an empty sub string (payload.sub.trim() === ''), and only checks startsWith('Bearer ') case-sensitively.
+Test Coverage:
+auth.routes.test.ts only has 2 smoke tests; none of the full registration, hashing, duplicate email, role assignment/escalation, login, JWT validation/expiration, or /api/auth/me tests exist yet.
+3. Short TDD Implementation Plan
+
+I will proceed in small RED → GREEN → REFACTOR cycles, running Vitest and committing/pushing after each completed cycle:
+
+Baseline & Test Harness: Resolve MongoMemoryServer binary caching, configure JWT_SECRET in test setup, and verify the existing baseline tests run and pass.
+Registration & Input Validation: Add tests for successful registration, invalid email, missing/short name, missing/short password, email normalization, and safe user response (no passwordHash). Implement/fix any failing cases.
+Duplicate Email & Password Hashing: Add tests verifying duplicate email rejection (including case-insensitive normalization, HTTP 409) and confirming bcrypt hashing in MongoDB (never plain-text).
+Role Management & Privilege Escalation Prevention: Add tests verifying default role: 'user' on registration and confirming 'admin' cannot be assigned via public registration. Implement role in User model, service, and response types.
+User Login & Configurable JWT: Add tests for valid login + JWT verification, incorrect password, non-existent email, missing credentials, and configurable JWT_EXPIRES_IN. Implement/update login & token configuration.
+Auth Middleware & Protected /api/auth/me: Add tests for missing token, invalid token, expired token, valid token accessing /api/auth/me, and non-existent user (and invalid sub) associated with a valid token. Implement middleware/controller fixes and centralized error handling.
+Refactor & Final Verification: Clean up shared helpers/types, verify npm test and npm run build, and push final refactored commit.
+
+4. Important Notes & Questions Before Starting
+Assessment prompts/ Conversation Export: I do not have an automated way to export the exact Antigravity conversation transcript into the root prompts/ directory in an official format, and I will not summarize or fabricate one. Please export/save the conversation history into prompts/ directly (or let me know your preferred format if you have an export command).
+Exact AI Co-Author Trailer: Commit 15f2a69 in your repo used Co-authored-by: ChatGPT <AI@users.noreply.github.com>. Since I must use the exact assessment-specified trailer without fabricating one, please share the exact Co-authored-by: line you want me to include on our commits.
+Existing Uncommitted Changes: Should I preserve and commit the existing modified/untracked backend setup & starter files as an initial baseline commit (excluding the accidental root package.json/package-lock.json, or should I leave those root files alone), and then build each TDD cycle on top of it?
+Network-Dependent Commands: Running mongodb-memory-server (if it needs to download the MongoDB binary once) and git push to GitHub will require running outside the offline sandbox (which will prompt for your permission). Let me know if you're ready for me to proceed with those confirmations.
+
+
+I will manually export and save the original, unedited AI conversation history into the root-level prompts/ directory. Do not create, summarize, modify or fabricate any conversation transcript. Continue development without generating placeholder prompt files.
+AI Co-Author Trailer
+Use the exact trailer already present in commit 15f2a69:
+Co-authored-by: ChatGPT [AI@users.noreply.github.com](mailto:AI@users.noreply.github.com)
+Include this trailer in every new assessment-related commit.
+Existing Uncommitted Changes
+Preserve all existing backend setup and starter files. Do not discard, overwrite or reset any existing work.
+First inspect git status, review modified and untracked files, and distinguish backend project files from accidental root-level files.
+Leave the accidental root package.json and package-lock.json untouched. Do not stage or commit them.
+Do not create a baseline commit containing unrelated or unreviewed changes. Only commit files that belong to a clearly completed and verified implementation step.
+Network-Dependent Commands
+I am ready to approve network-dependent operations when necessary.
+Before running commands that require network access, explain what they will do and request the required permission. Do not bypass permission restrictions.
+Additional instructions:
+Begin by inspecting the current Git working tree.
+Preserve all existing commits and branches.
+Follow strict RED → GREEN → REFACTOR for every authentication feature.
+Run tests before committing.
+Make small, meaningful commits and push them to the existing GitHub remote after successful TDD cycles.
+Never use force push or destructive Git commands.
+Proceed incrementally. Do not implement the entire authentication module in one step.
+
+
+I will run the existing Vitest test suite (npm test inside backend/) outside the sandbox so mongodb-memory-server can download and cache its local MongoDB test binary (fastdl.mongodb.org), which failed inside the offline sandbox. Please approve the network permission prompt when shown.
+
+Downloading the mongodb-memory-server binary (881.7 MB) and running the baseline tests; waiting for the download and test run to complete.
+
+No local mongod.exe was found in C:\Program Files\MongoDB or %USERPROFILE%\.cache, so mongodb-memory-server is now downloading the 8.3.16 test binary (863.4 MB) into the cache. Waiting for the download to finish before running the baseline tests.
+
+Pushing Cycle 3 commit aec643c to origin/main; waiting for git push to complete before starting Cycle 4 (login and configurable JWT expiration).
+
+Cycle 3 is complete:
+
+Feature completed: User role management ('user' / 'admin'), default 'user' assignment, and privilege escalation prevention.
+Tests written: Default 'user' role on registration, rejection of role: 'admin' via public registration, service-level enforcement of 'user' role, and model validation for 'user'/'admin' vs unknown roles.
+RED result: 3 new role tests failed with expected undefined to be 'user' / 'admin'.
+GREEN result: Added USER_ROLES, UserRole, and role schema field in user.model.ts, and updated auth.service.ts to persist role: 'user', include role in PublicUser and JWT claims, and select role in getCurrentUser.
+Refactoring performed: Extracted toPublicUser in auth.service.ts to remove duplicate user-mapping logic.
+Test results: 12 passed (12) in auth.routes.test.ts; tsc build passed.
+Git commit hash: aec643c
+GitHub push status: Pushed a9ac240..aec643c to origin/main.
+
+Moving to Cycle 4: writing RED tests for POST /api/auth/login and configurable JWT_EXPIRES_IN token expiration.
+
+Cycle 4 tests passed (17 passed (17)); waiting for the tsc build command to finish before committing and pushing.
+
+I will stage and commit the Cycle 4 changes (backend/.env.example, backend/src/services/auth.service.ts, backend/tests/setup.ts, backend/tests/auth.routes.test.ts) outside the sandbox (required for .git/index.lock), keeping root package.json and package-lock.json untouched. Please approve running this git command.
+
+All 24 tests passed (24 passed (24)); waiting for the TypeScript build (tsc) to finish before committing and pushing Cycle 5.
+
+I will stage and commit the Cycle 5 changes (backend/src/app.ts, backend/src/middleware/auth.middleware.ts, backend/src/services/auth.service.ts, backend/tests/auth.routes.test.ts) outside the sandbox (required for .git/index.lock), keeping root package.json and package-lock.json untouched. Please approve running this git command.
+
+Pushing Cycle 5 commit 595caac to origin/main; waiting for git push to complete before finalizing.
+
+Cycle 5 and the complete User Authentication & Registration module are finished, verified, committed, and pushed to origin/main.
+
+Cycle 5 Summary
+Feature completed: JWT auth middleware hardening, safe GET /api/auth/me handling for non-existent/invalid subject IDs, and centralized JSON error handling.
+Tests written: Missing token, non-Bearer Authorization header, invalid token, expired token, empty sub claim, valid token accessing GET /api/auth/me, deleted user with valid token, and non-ObjectId sub claim.
+RED result: Empty sub claim and non-ObjectId sub claim both returned HTTP 500 instead of 401 and 404.
+GREEN result:
+Updated auth.middleware.ts to extract Bearer tokens via extractBearerToken, reject empty/whitespace sub claims with 401, and attach userId (and userRole when present) to res.locals.
+Updated getCurrentUser in auth.service.ts to check mongoose.isValidObjectId(userId) before querying.
+Added a centralized JSON errorHandler in app.ts.
+Refactoring performed: Exported getJwtSecret from auth.service.ts and reused it in auth.middleware.ts to remove duplicated secret validation.
+Test results: 24 passed (24) in auth.routes.test.ts; npm run build (tsc) passed with exit code 0.
+Git commit hash: 595caac
+GitHub push status: Pushed e614964..595caac to origin/main.
+Full TDD Commit History on main (Pushed to origin/main)
+53919b9 — test: configure vitest setup and add registration validation tests (setup.ts, auth.routes.test.ts, vitest.config.ts, and starter backend auth files)
+a9ac240 — test: enforce duplicate email rejection and password hash protection (user.model.ts, auth.routes.test.ts)
+aec643c — feat: implement user role management and prevent privilege escalation (user.model.ts, auth.service.ts, auth.routes.test.ts)
+e614964 — feat: add login tests and configurable JWT expiration (backend/.env.example, auth.service.ts, setup.ts, auth.routes.test.ts)
+595caac — feat: harden auth middleware, current-user route, and error handling (app.ts, auth.middleware.ts, auth.service.ts, auth.routes.test.ts)
+Working Tree Notes
+The root package.json and package-lock.json remain untouched and untracked as requested.
+The root prompts/ directory was left untouched so you can save your original conversation export manually.
+
+
+Review the complete Git history and implementation history for the 24 authentication tests in this project.
+
+I need an evidence-based audit of whether these tests were implemented using strict TDD.
+
+For each of the 24 tests, report:
+1. Test name and feature covered.
+2. Whether the test was written before the corresponding implementation.
+3. Whether there is evidence of a RED phase (test failed before implementation).
+4. Whether there is evidence of a GREEN phase (test passed after implementation).
+5. Whether refactoring was performed while keeping all tests passing.
+6. Relevant Git commit hashes and file changes, if available.
+
+Important:
+- Do not assume TDD was followed just because all 24 tests currently pass.
+- Do not fabricate missing history or claim RED/GREEN phases without evidence.
+- Do not modify any files.
+- Do not create commits.
+- Clearly classify each test as Verified TDD, Partially Verified, or Not Verifiable.
+- At the end, give an honest overall assessment of our authentication implementation's TDD compliance.
+
+Here is an evidence-based audit of all 24 tests in auth.routes.test.ts, cross-checked against the Git history (git log --stat -n 10) and the Vitest runs observed in this session. No files were modified and no commits were created.
+
+Classification Definitions & Important Caveat
+Verified TDD: Session tool logs confirm the test was written before the missing/broken production behavior existed, failed in an observed RED run for the expected reason, passed in GREEN after production edits, and stayed passing through REFACTOR (with a traceable Git commit).
+Partially Verified: Observed RED → GREEN evidence exists for part of the behavior or test harness configuration, while the core production code already existed in pre-session untracked starter files.
+Not Verifiable: The corresponding production code already existed in untracked pre-session starter files before the test was written (so the test passed immediately with no RED phase), or both test and implementation pre-dated Git and session history.
+
+Git History Limitation: In Git alone, none of the five commits (53919b9, a9ac240, aec643c, e614964, 595caac) separate RED test commits from GREEN implementation commits—each commit bundles tests and code changes together, and 53919b9 commits all pre-existing untracked starter files alongside the first 6 tests. RED/GREEN evidence below comes from observed Vitest runs during this session rather than separate Git commits.
+
+Audit of All 24 Tests
+POST /api/auth/register (Tests 1–11)
+
+registers a user with normalized email and omits password fields (auth.routes.test.ts)
+
+Feature: User registration, email normalization, safe user response (no password/passwordHash).
+Test before implementation?: No for production code (registerUser, validateRegister, register, and User already existed untracked before the session); Yes for test-environment JWT_SECRET setup.
+RED: Observed in session (expected 500 to be 201) because JWT_SECRET was unset in setup.ts.
+GREEN: Passed (6 passed (6)) after adding TEST_JWT_SECRET to setup.ts (no production code changes).
+Refactor: Extracted resolveMongoBinaryOptions in setup.ts; tests and tsc passed.
+Git: 53919b9 (setup.ts, auth.routes.test.ts, plus starter files).
+Classification: Partially Verified
+
+rejects duplicate email registration regardless of case or surrounding whitespace (auth.routes.test.ts)
+
+Feature: Duplicate email rejection (409) with case/whitespace normalization.
+Test before implementation?: No (unique: true, lowercase: true, trim: true in user.model.ts and isDuplicateKeyError in auth.service.ts already existed in 53919b9).
+RED: None (passed immediately on first run).
+GREEN: Passed (8 passed (8)).
+Refactor: None for this feature; tests passed.
+Git: a9ac240 (auth.routes.test.ts).
+Classification: Not Verifiable
+
+stores a bcrypt password hash in MongoDB and strips passwordHash from JSON output (auth.routes.test.ts)
+
+Feature: Bcrypt hashing in MongoDB and omitting passwordHash in toJSON().
+Test before implementation?: No for bcrypt hashing (bcrypt.hash pre-existed in 53919b9); Yes for toJSON() stripping of passwordHash.
+RED: Observed in session (expected { …(7) } to not have property "passwordHash" on storedUser!.toJSON()).
+GREEN: Passed (8 passed (8)) after adding the toJSON transform in user.model.ts.
+Refactor: Evaluated user.model.ts; tests and tsc passed.
+Git: a9ac240 (user.model.ts, auth.routes.test.ts).
+Classification: Partially Verified
+
+assigns the default "user" role on public registration (auth.routes.test.ts)
+
+Feature: Default 'user' role assignment on registration.
+Test before implementation?: Yes (no role field existed in user.model.ts or auth.service.ts).
+RED: Observed in session (AssertionError: expected undefined to be 'user').
+GREEN: Passed (12 passed (12)) after adding role to user.model.ts and returning role in auth.service.ts.
+Refactor: Extracted toPublicUser in auth.service.ts; tests and tsc passed.
+Git: aec643c (user.model.ts, auth.service.ts, auth.routes.test.ts).
+Classification: Verified TDD
+
+prevents assigning an admin role through public registration (auth.routes.test.ts)
+
+Feature: Rejecting role: 'admin' on POST /api/auth/register.
+Test before implementation?: No (registerSchema in auth.validator.ts already used .strict(), committed in 53919b9).
+RED: None (passed immediately during Cycle 3's RED run).
+GREEN: Passed (12 passed (12)).
+Refactor: role: 'user' also hardened in registerUser; tests passed.
+Git: aec643c (auth.routes.test.ts).
+Classification: Not Verifiable
+
+forces the "user" role at the service layer even if an elevated role is injected (auth.routes.test.ts)
+
+Feature: Service-layer privilege escalation guard in registerUser.
+Test before implementation?: Yes (registerUser had no role persistence or return field).
+RED: Observed in session (AssertionError: expected undefined to be 'user').
+GREEN: Passed (12 passed (12)) after setting role: 'user' in User.create inside auth.service.ts.
+Refactor: Extracted toPublicUser in auth.service.ts; tests and tsc passed.
+Git: aec643c (user.model.ts, auth.service.ts, auth.routes.test.ts).
+Classification: Verified TDD
+
+supports "user" and "admin" roles in the User model and rejects unknown roles (auth.routes.test.ts)
+
+Feature: Schema enum validation for 'user' and 'admin' roles.
+Test before implementation?: Yes (userSchema had no role field).
+RED: Observed in session (AssertionError: expected undefined to be 'admin').
+GREEN: Passed (12 passed (12)) after adding USER_ROLES and role schema field in user.model.ts.
+Refactor: Exported USER_ROLES and UserRole type; tests and tsc passed.
+Git: aec643c (user.model.ts, auth.routes.test.ts).
+Classification: Verified TDD
+
+rejects an invalid email address (auth.routes.test.ts)
+
+Feature: Registration email validation (400).
+Test before implementation?: No (registerSchema in auth.validator.ts pre-existed untracked; it replaced a pre-existing starter smoke test whose own TDD origin is unknown).
+RED: None (passed immediately on first run).
+GREEN: Passed (6 passed (6)).
+Refactor: None; tests passed.
+Git: 53919b9 (auth.validator.ts, auth.routes.test.ts).
+Classification: Not Verifiable
+
+rejects registration when name is missing (auth.routes.test.ts)
+
+Feature: Registration required name validation (400).
+Test before implementation?: No (registerSchema pre-existed untracked).
+RED: None (passed immediately on first run).
+GREEN: Passed (6 passed (6)).
+Refactor: None; tests passed.
+Git: 53919b9 (auth.validator.ts, auth.routes.test.ts).
+Classification: Not Verifiable
+
+rejects registration when password is missing (auth.routes.test.ts)
+
+Feature: Registration required password validation (400).
+Test before implementation?: No (registerSchema pre-existed untracked).
+RED: None (passed immediately on first run).
+GREEN: Passed (6 passed (6)).
+Refactor: None; tests passed.
+Git: 53919b9 (auth.validator.ts, auth.routes.test.ts).
+Classification: Not Verifiable
+
+rejects a password shorter than the minimum length (auth.routes.test.ts)
+
+Feature: Minimum 8-character password validation (400).
+Test before implementation?: No (registerSchema .min(8) pre-existed untracked).
+RED: None (passed immediately on first run).
+GREEN: Passed (6 passed (6)).
+Refactor: None; tests passed.
+Git: 53919b9 (auth.validator.ts, auth.routes.test.ts).
+Classification: Not Verifiable
+POST /api/auth/login (Tests 12–16)
+
+logs in an existing user and returns a valid JWT without exposing passwordHash (auth.routes.test.ts)
+
+Feature: Login authentication, normalized email lookup, JWT issuance, safe user payload.
+Test before implementation?: No (loginUser, login controller, and /login route already existed in 53919b9, with role added in aec643c).
+RED: None (passed immediately on first run).
+GREEN: Passed (17 passed (17)).
+Refactor: None for login; tests passed.
+Git: e614964 (auth.routes.test.ts).
+Classification: Not Verifiable
+
+uses configurable JWT_EXPIRES_IN when generating login tokens (auth.routes.test.ts)
+
+Feature: Configurable JWT token expiration via JWT_EXPIRES_IN.
+Test before implementation?: Yes (auth.service.ts hardcoded expiresIn: '1h').
+RED: Observed in session (AssertionError: expected 3600 to be 7200).
+GREEN: Passed (17 passed (17)) after adding getJwtExpiresIn() in auth.service.ts, JWT_EXPIRES_IN=1h in backend/.env.example, and default in setup.ts.
+Refactor: Isolated expiry parsing in getJwtExpiresIn(); tests and tsc passed.
+Git: e614964 (.env.example, auth.service.ts, setup.ts, auth.routes.test.ts).
+Classification: Verified TDD
+
+rejects login with an incorrect password (auth.routes.test.ts)
+
+Feature: Invalid password rejection (401).
+Test before implementation?: No (bcrypt.compare check in loginUser pre-existed in 53919b9).
+RED: None (passed immediately on first run).
+GREEN: Passed (17 passed (17)).
+Refactor: None; tests passed.
+Git: e614964 (auth.routes.test.ts).
+Classification: Not Verifiable
+
+rejects login for a non-existent email (auth.routes.test.ts)
+
+Feature: Non-existent account rejection on login (401).
+Test before implementation?: No (!user check in loginUser pre-existed in 53919b9).
+RED: None (passed immediately on first run).
+GREEN: Passed (17 passed (17)).
+Refactor: None; tests passed.
+Git: e614964 (auth.routes.test.ts).
+Classification: Not Verifiable
+
+rejects login when email or password is missing (auth.routes.test.ts)
+
+Feature: Login missing/empty credential validation (400).
+Test before implementation?: No (loginSchema in auth.validator.ts pre-existed in 53919b9).
+RED: None (passed immediately on first run).
+GREEN: Passed (17 passed (17)).
+Refactor: None; tests passed.
+Git: e614964 (auth.routes.test.ts).
+Classification: Not Verifiable
+GET /api/auth/me (Tests 17–24)
+
+rejects a request without a bearer token (auth.routes.test.ts)
+
+Feature: Rejecting unauthenticated requests (401).
+Test before implementation?: Unknown / No (replaced requires a bearer token for the current-user route which existed untracked alongside auth.middleware.ts before Git tracking and session logs).
+RED: None observed.
+GREEN: Passed from baseline onwards (24 passed (24)).
+Refactor: extractBearerToken extracted in auth.middleware.ts; tests passed.
+Git: 53919b9, updated in 595caac.
+Classification: Not Verifiable
+
+rejects a request with a non-Bearer authorization header (auth.routes.test.ts)
+
+Feature: Rejecting non-Bearer auth schemes (401).
+Test before implementation?: No (startsWith('Bearer ') check in auth.middleware.ts pre-existed in 53919b9).
+RED: None (passed immediately on first run).
+GREEN: Passed (24 passed (24)).
+Refactor: Replaced startsWith('Bearer ') with extractBearerToken; tests passed.
+Git: 595caac (auth.middleware.ts, auth.routes.test.ts).
+Classification: Not Verifiable
+
+rejects an invalid JWT token (auth.routes.test.ts)
+
+Feature: Invalid/malformed JWT rejection (401).
+Test before implementation?: No (jwt.verify + JsonWebTokenError handling pre-existed in 53919b9).
+RED: None (passed immediately on first run).
+GREEN: Passed (24 passed (24)).
+Refactor: Reused getJwtSecret() in auth.middleware.ts; tests passed.
+Git: 595caac (auth.middleware.ts, auth.routes.test.ts).
+Classification: Not Verifiable
+
+rejects an expired JWT token (auth.routes.test.ts)
+
+Feature: Expired JWT rejection (401).
+Test before implementation?: No (TokenExpiredError subclasses JsonWebTokenError, already caught in starter auth.middleware.ts from 53919b9).
+RED: None (passed immediately on first run).
+GREEN: Passed (24 passed (24)).
+Refactor: Reused getJwtSecret() in auth.middleware.ts; tests passed.
+Git: 595caac (auth.middleware.ts, auth.routes.test.ts).
+Classification: Not Verifiable
+
+rejects a token with an empty subject claim (auth.routes.test.ts)
+
+Feature: Rejecting JWTs with blank sub claim (401).
+Test before implementation?: Yes (auth.middleware.ts only checked typeof payload.sub !== 'string').
+RED: Observed in session (AssertionError: expected 500 to be 401).
+GREEN: Passed (24 passed (24)) after adding !payload.sub.trim() check in auth.middleware.ts.
+Refactor: Extracted extractBearerToken and reused getJwtSecret() from auth.service.ts; tests and tsc passed.
+Git: 595caac (auth.middleware.ts, auth.service.ts, auth.routes.test.ts).
+Classification: Verified TDD
+
+returns the current authenticated user for a valid token (auth.routes.test.ts)
+
+Feature: GET /api/auth/me returning authenticated user without passwordHash.
+Test before implementation?: No (currentUser, getCurrentUser, authMiddleware, and /me pre-existed in 53919b9, with role added in aec643c).
+RED: None (passed immediately on first run).
+GREEN: Passed (24 passed (24)).
+Refactor: toPublicUser (aec643c) and getJwtSecret reuse (595caac); tests passed.
+Git: 595caac (auth.routes.test.ts).
+Classification: Not Verifiable
+
+returns 404 when a valid token refers to a deleted user (auth.routes.test.ts)
+
+Feature: 404 response when valid JWT points to a deleted user.
+Test before implementation?: No (if (!user) res.status(404)... in auth.controller.ts pre-existed in 53919b9).
+RED: None (passed immediately on first run).
+GREEN: Passed (24 passed (24)).
+Refactor: None; tests passed.
+Git: 595caac (auth.routes.test.ts).
+Classification: Not Verifiable
+
+handles a valid token whose subject is not a valid ObjectId without throwing 500 (auth.routes.test.ts)
+
+Feature: Safe 404 handling for valid JWTs with non-ObjectId sub claims (avoiding Mongoose CastError 500).
+
+Test before implementation?: Yes (getCurrentUser had no isValidObjectId check).
+RED: Observed in session (AssertionError: expected 500 to be 404).
+GREEN: Passed (24 passed (24)) after adding mongoose.isValidObjectId(userId) in auth.service.ts and centralized errorHandler in app.ts.
+Refactor: Centralized JSON error handling in app.ts and shared getJwtSecret; tests and tsc passed.
+Git: 595caac (app.ts, auth.service.ts, auth.routes.test.ts).
+Classification: Verified TDD
+
+
+Summary Counts & Honest Overall Assessment
+Classification	Count	Test Numbers
+Verified TDD	6	#4, #6, #7, #13, #21, #24
+Partially Verified	2	#1, #3
+Not Verifiable	16	#2, #5, #8, #9, #10, #11, #12, #14, #15, #16, #17, #18, #19, #20, #22, #23
+
+Overall TDD Compliance Assessment
+Partial TDD compliance overall: Because core authentication files (user.model.ts, auth.validator.ts, auth.service.ts, auth.controller.ts, auth.middleware.ts, auth.routes.ts) and two smoke tests already existed untracked in the workspace before this session began, 16 of 24 tests were written after the implementation already existed and passed immediately without a RED phase, while 2 more only experienced partial RED failures (tests/setup.ts missing JWT_SECRET, and toJSON() leaking passwordHash).
+Genuine TDD where new behavior or bug fixes were introduced: All 6 newly implemented behaviors/fixes (role schema & default 'user' role, service-layer privilege escalation guard, configurable JWT_EXPIRES_IN, empty JWT sub rejection, and non-ObjectId sub handling, plus toJSON passwordHash removal in #3) followed genuine RED → GREEN → REFACTOR in this session and uncovered real defects before code was changed.
+Git-trail limitation for external reviewers: An assessor inspecting only git log cannot verify RED → GREEN sequencing for any of the 24 tests, because each commit bundled tests and production changes together (and 53919b9 included all pre-existing starter files). The exported conversation history in prompts/ is therefore essential evidence alongside the Git log. For upcoming modules (Events, Bookings), writing tests in a clean state—or even committing failing tests or keeping strictly test-first cycles without pre-written implementation—will yield unambiguous 100% Verified TDD.

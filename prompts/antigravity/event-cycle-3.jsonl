@@ -1,0 +1,3191 @@
+Project: Event Ticket Booking System.
+
+Tech stack:
+- Node.js + Express.js + TypeScript
+- MongoDB + Mongoose
+- JWT authentication
+- Zod validation
+- Vitest + Supertest
+
+Previous work completed:
+
+1. Authentication module implemented.
+2. Authentication tests: 24 tests.
+3. Events Module TDD Cycle 1:
+   - Reject unauthenticated event creation with HTTP 401.
+4. Events Module TDD Cycle 2:
+   - Reject authenticated non-admin users with HTTP 403.
+   - Implemented requireAdmin middleware.
+   - Integrated middleware into event routes.
+5. Reported regression results: 26 tests passed.
+6. TypeScript build reportedly successful.
+
+Existing files:
+- backend/src/middleware/auth.middleware.ts
+- backend/src/routes/event.routes.ts
+- backend/tests/events/event.test.ts
+
+IMPORTANT:
+These are reported previous results, not independently verified results in this new session.
+
+Continue from TDD Cycle 3.
+
+Cycle 3 objective:
+Implement successful administrator event creation with MongoDB persistence.
+
+Requirements:
+- Only authenticated administrators can create events.
+- Validate event data using existing Zod conventions.
+- Create and persist events using Mongoose.
+- Initialize availableSeats from totalSeats.
+- Apply default event status.
+- Return HTTP 201 for successful creation.
+- Return appropriate validation and database errors.
+
+STRICT WORKFLOW:
+
+1. Inspect the existing repository before changing files.
+2. Check the previous implementation and Git status.
+3. Do not recreate authentication or Cycle 1 and Cycle 2 functionality.
+4. Do not assume previous tests pass. Inspect existing tests.
+5. Start Cycle 3 with one failing test.
+6. Show me the exact command to execute manually.
+7. Wait for me to share the actual RED output.
+8. Implement minimum production code.
+9. Ask me to execute the test manually and share GREEN output.
+10. Follow refactoring and regression testing.
+
+I will manually execute all tests, review code, and perform Git operations.
+
+Never execute Git commits or pushes automatically.
+
+Maintain separate and honest records of AI-assisted and manually performed contributions.
+
+Do not start implementation until you have inspected the repository and presented your findings.
+
+Begin with repository inspection only.
+Repository Inspection Findings
+
+I have inspected the repository without modifying any files or executing tests.
+
+1. Git Status & History
+
+  
+Current branch: main (up to date with origin/main).
+
+  
+Latest commit (5c50e36): test: implement event creation authorization cycle 1 — mounted /api/events in app.ts, added the initial 501 route stub in event.routes.ts, and added the 401 test in event.test.ts.
+
+  
+Staged changes (Cycle 2):
+  
+  
+
+  
+auth.middleware.ts: Added requireAdmin returning HTTP 403 ("Administrator access is required.") when res.locals.userRole !== 'admin'.
+
+  
+event.routes.ts: Wired requireAdmin onto POST / before the 501 stub.
+
+  
+event.test.ts: Extracted validEventPayload and added the 403 non-admin test.
+
+  
+
+  
+Unstaged changes & untracked files (Partial Cycle 3 work already in working tree):
+  
+  
+
+  
+Modified (unstaged): event.routes.ts replaces the 501 stub with createEventHandler; event.test.ts already has a 201 admin event creation test.
+
+  
+Untracked in backend/src/:
+  
+  
+
+  
+event.controller.ts (createEventHandler)
+
+  
+event.model.ts (Event schema with title, description, date, location, ticketPrice, totalSeats, createdBy, timestamps)
+
+  
+event.service.ts (createEvent and toPublicEvent)
+
+  
+
+  
+Other untracked files: root package.json, package-lock.json, and prompts/.
+
+  
+
+  
+2. Existing Conventions & Tests Observed
+
+  
+Zod validation convention: auth.validator.ts defines .strict() Zod schemas and a validateBody middleware that parses req.body via safeParse, reassigns req.body = result.data, and on failure returns HTTP 400:
+  
+json
+{
+  "success": false,
+  "message": "Request validation failed.",
+  "errors": [{ "field": "...", "message": "..." }]
+}
+
+  
+
+  
+Controller / service error handling: auth.controller.ts catches AuthError with statusCode and delegates unexpected errors to next(error), where app.ts handles SyntaxError (400) and falls back to 500 ("Internal server error.").
+
+  
+Test setup: vitest.config.ts and setup.ts run against MongoMemoryServer (using local Windows mongod.exe if present) and clear all collections afterEach. Neither auth.routes.test.ts nor event.test.ts has been run in this session yet.
+
+  
+3. Gaps Between Current Working Tree and Cycle 3 Requirements
+
+Compared to your Cycle 3 requirements, the partial unstaged/untracked Cycle 3 code is missing:
+
+
+  
+Zod validation: No event.validator.ts exists yet, and event.routes.ts has no request validation middleware.
+
+  
+availableSeats initialization: Neither event.model.ts, event.service.ts, nor event.test.ts sets or verifies availableSeats from totalSeats.
+
+  
+Default event status: No status field/enum/default (e.g., 'upcoming' or 'published' — to be confirmed with you) exists in the model, service, or tests.
+
+  
+Validation & database error handling: event.controller.ts passes all thrown errors straight to next(error) (resulting in 500 in app.ts), with no mapping for Mongoose ValidationError / CastError, invalid createdBy ObjectId, or database errors.
+
+  
+Before We Write the First Failing Test
+
+Please let me know:
+
+
+  
+How would you like to handle the partial Cycle 3 code currently in the working tree (the unstaged changes in event.routes.ts and event.test.ts, plus the untracked event.controller.ts, event.model.ts, and event.service.ts)?
+  
+  
+
+  
+Should we keep the current working tree (first running the existing suite manually to verify its actual state) and write our first failing test for the missing Cycle 3 requirements (availableSeats, default status, Zod validation, error handling)?
+
+  
+Or would you prefer to discard the unstaged/untracked Cycle 3 files yourself via Git so we start cleanly from the staged Cycle 2 state?
+
+  
+
+  
+What should the default event status value (and allowed enum values, if any) be? (e.g., 'upcoming' / 'active' / 'published')
+
+  
+
+If you want to check the current working tree test status right now before deciding, you can run from backend:
+
+powershell
+npm test
+EVENT MODULEIncubyte TDD Kata – Event Ticket Booking System
+
+Act as a Senior Backend Engineer, Software Architect, and TDD practitioner.
+
+I am building an Event Ticket Booking System as part of an Incubyte Software Craftsperson assessment.
+
+Your task is to implement a complete, production-quality Events Module using strict Test-Driven Development (TDD).
+
+The implementation must prioritize:
+- Genuine RED → GREEN → REFACTOR cycles.
+- Clean code and maintainable architecture.
+- Secure authorization and authentication.
+- Proper MongoDB data modeling.
+- Comprehensive automated testing.
+- Error handling and input validation.
+- Clear API documentation.
+
+Do not prioritize speed over correctness.
+
+---
+
+# 1. EXISTING TECHNOLOGY STACK
+
+Use the existing project technologies:
+
+Backend:
+- Node.js
+- Express.js
+- TypeScript
+- MongoDB
+- Mongoose
+- JWT authentication
+- bcrypt or existing password hashing implementation
+- Zod validation
+
+Testing:
+- Jest
+- Supertest
+
+Frontend:
+- React
+- TypeScript
+- Vite
+- Tailwind CSS
+- React Router
+- Axios
+- TanStack Query
+
+Do not introduce another framework or database.
+
+Reuse existing dependencies wherever possible.
+
+# 2. FIRST ACTION: INSPECT THE EXISTING PROJECT
+
+Before modifying anything, inspect:
+
+1. Complete backend folder structure.
+2. Existing User model.
+3. Authentication service.
+4. Authentication controller.
+5. JWT middleware.
+6. Role-based authorization middleware.
+7. Existing error-handling middleware.
+8. Zod validation conventions.
+9. MongoDB connection configuration.
+10. Jest and Supertest configuration.
+11. Existing authentication tests.
+12. Git status and recent commits.
+
+Understand how the existing authentication module works.
+
+Reuse existing components instead of creating duplicate implementations.
+
+Do not modify working authentication functionality unless absolutely necessary.
+
+Do not modify any files during this initial inspection.
+
+Present your findings and wait for my confirmation.
+
+# 3. EVENTS MODULE FUNCTIONAL REQUIREMENTS
+
+## A. Event Creation
+
+Implement an API that allows administrators to create events.
+
+Endpoint:
+
+POST /api/events
+
+Requirements:
+
+- Only authenticated administrators can create events.
+- Unauthenticated requests must return HTTP 401.
+- Authenticated normal users must receive HTTP 403.
+- Valid administrators must be allowed to create events.
+- Validate all incoming data using Zod.
+- Store valid events in MongoDB.
+- Generate unique event IDs.
+- Generate createdAt and updatedAt timestamps.
+- Return an appropriate success response.
+
+Event fields:
+
+- title: required string.
+- description: required string.
+- date: required valid future date.
+- location: required string.
+- ticketPrice: required non-negative number.
+- totalSeats: required positive integer.
+- availableSeats: initialized automatically from totalSeats.
+- status: default to upcoming.
+- createdAt: automatically generated.
+- updatedAt: automatically generated.
+
+Do not allow clients to directly set:
+- availableSeats.
+- createdAt.
+- updatedAt.
+- privileged internal fields.
+
+Prevent mass-assignment vulnerabilities.
+
+## B. Event Validation
+
+Validate the following:
+
+1. Missing title.
+2. Empty title.
+3. Missing description.
+4. Empty description.
+5. Missing date.
+6. Invalid date format.
+7. Past event date.
+8. Missing location.
+9. Empty location.
+10. Negative ticket price.
+11. Invalid ticket price.
+12. Zero total seats.
+13. Negative total seats.
+14. Decimal total seats.
+15. Missing required fields.
+16. Unexpected fields where strict validation is appropriate.
+
+Return meaningful validation errors.
+
+Use consistent HTTP status codes.
+
+## C. View Upcoming Events
+
+Endpoint:
+
+GET /api/events
+
+Requirements:
+
+- Public users can view events.
+- Return upcoming events only.
+- Exclude past events.
+- Exclude cancelled events.
+- Sort events by date in ascending order.
+- Support pagination.
+- Support sensible default page and limit values.
+- Validate pagination parameters.
+- Return an empty array when no upcoming events exist.
+- Return pagination metadata.
+
+Example response structure:
+
+{
+  "success": true,
+  "data": [],
+  "pagination": {
+    "page": 1,
+    "limit": 10,
+    "total": 0,
+    "totalPages": 0
+  }
+}
+
+Adjust this structure to match the existing API response conventions.
+
+## D. View Event Details
+
+Endpoint:
+
+GET /api/events/:id
+
+Requirements:
+
+- Retrieve an event using its MongoDB ObjectId.
+- Return HTTP 200 for an existing event.
+- Return HTTP 400 for an invalid ObjectId.
+- Return HTTP 404 for a nonexistent event.
+- Return meaningful error messages.
+- Do not expose internal database information.
+
+## E. Update Event
+
+Endpoint:
+
+PUT /api/events/:id
+
+Requirements:
+
+- Only administrators can update events.
+- Unauthenticated users receive HTTP 401.
+- Normal users receive HTTP 403.
+- Validate the event ID.
+- Validate updated fields.
+- Prevent unauthorized changes to availableSeats and internal fields.
+- Do not allow changing an event to an invalid date.
+- Update updatedAt automatically.
+- Return HTTP 404 if the event does not exist.
+
+Use partial updates only if appropriate for the existing API design. Otherwise implement full replacement semantics consistently.
+
+## F. Delete / Cancel Event
+
+Endpoint:
+
+DELETE /api/events/:id
+
+Requirements:
+
+- Only administrators can cancel events.
+- Validate the event ID.
+- Return HTTP 404 if the event does not exist.
+- Prevent invalid status transitions.
+- Preserve booking consistency.
+- Prefer soft cancellation using event status rather than permanently deleting an event with existing bookings.
+- Ensure cancelled events are excluded from public upcoming-event listings.
+
+Consider booking-related consequences before implementing cancellation.
+
+# 4. DATABASE DESIGN
+
+Create a Mongoose Event model.
+
+Suggested schema:
+
+Event:
+- title
+- description
+- date
+- location
+- ticketPrice
+- totalSeats
+- availableSeats
+- status
+- timestamps
+
+Requirements:
+
+- Use appropriate TypeScript interfaces.
+- Define sensible schema constraints.
+- Use enum validation for event status.
+- Set defaults appropriately.
+- Prevent invalid seat inventory.
+- Add useful database indexes.
+- Consider indexes for date and status-based event queries.
+- Avoid storing derived information unnecessarily.
+
+Do not create duplicate models.
+
+# 5. EXPECTED BACKEND ARCHITECTURE
+
+Follow the existing modular architecture.
+
+Suggested structure:
+
+backend/
+├── src/
+│   ├── config/
+│   ├── controllers/
+│   ├── middleware/
+│   ├── models/
+│   │   ├── user.model.ts
+│   │   └── event.model.ts
+│   ├── routes/
+│   │   ├── auth.routes.ts
+│   │   └── event.routes.ts
+│   ├── services/
+│   │   └── event.service.ts
+│   ├── validators/
+│   │   └── event.validator.ts
+│   ├── app.ts
+│   └── server.ts
+│
+└── tests/
+    ├── auth/
+    ├── events/
+    │   └── event.test.ts
+    └── setup.ts
+
+Adjust this structure to match the actual repository.
+
+# 6. STRICT TDD REQUIREMENTS
+
+THIS SECTION IS MANDATORY.
+
+Implement every behavior through genuine RED → GREEN → REFACTOR.
+
+Do not write the complete Events Module first and tests afterward.
+
+Follow this sequence for every behavior:
+
+RED:
+1. Identify one requirement.
+2. Write its corresponding automated test.
+3. Run the test.
+4. Show the actual failing test output.
+5. Explain why it failed.
+
+GREEN:
+1. Implement the minimum production code.
+2. Run the same test again.
+3. Show the actual passing output.
+4. Explain why it passes.
+
+REFACTOR:
+1. Inspect code quality.
+2. Improve structure if necessary.
+3. Run the test again.
+4. Run relevant regression tests.
+5. Confirm everything remains green.
+
+Then proceed to the next behavior.
+
+IMPORTANT:
+- Never fabricate terminal output.
+- Never claim a test passed without executing it.
+- Never skip the RED phase.
+- Never implement multiple unrelated behaviors together.
+- Never create all tests and production files in one operation.
+- Never modify tests just to make implementation pass.
+- Never delete a failing test.
+- Never claim TDD compliance without evidence.
+
+If a test unexpectedly passes before implementation, investigate whether the functionality already exists. Do not count it as a verified RED → GREEN cycle.
+
+# 7. TEST CASE COVERAGE
+
+Create comprehensive tests covering:
+
+### Authentication and Authorization
+- Unauthenticated event creation.
+- Normal user event creation.
+- Admin event creation.
+- Missing JWT.
+- Invalid JWT.
+- Expired JWT.
+- Invalid user role.
+- Authorization middleware integration.
+
+### Event Creation
+- Valid event creation.
+- Missing title.
+- Empty title.
+- Missing description.
+- Missing date.
+- Invalid date.
+- Past date.
+- Missing location.
+- Negative ticket price.
+- Invalid ticket price.
+- Zero seats.
+- Negative seats.
+- Decimal seats.
+- Default status.
+- Available seats initialization.
+- Server-generated timestamps.
+- Client attempts to override protected fields.
+
+### Event Listing
+- List upcoming events.
+- Exclude past events.
+- Exclude cancelled events.
+- Sort by ascending date.
+- Empty event collection.
+- Pagination.
+- Invalid page.
+- Invalid limit.
+- Default pagination.
+
+### Event Details
+- Retrieve existing event.
+- Invalid ObjectId.
+- Nonexistent event.
+- Correct response structure.
+
+### Event Updating
+- Admin updates event.
+- Normal user cannot update.
+- Unauthenticated user cannot update.
+- Update invalid event.
+- Update nonexistent event.
+- Invalid updated fields.
+- Protected inventory fields cannot be modified.
+
+### Event Cancellation
+- Admin cancels event.
+- Normal user cannot cancel.
+- Unauthenticated user cannot cancel.
+- Nonexistent event cancellation.
+- Cancelled event excluded from listings.
+- Existing booking consistency.
+
+Each test must be implemented and verified individually using TDD.
+
+Do not assume the number of tests is fixed. Add meaningful tests based on actual requirements.
+
+# 8. API DESIGN AND ERROR HANDLING
+
+Use consistent HTTP status codes:
+
+- 200: Successful retrieval or update.
+- 201: Event successfully created.
+- 400: Invalid input or malformed ID.
+- 401: Authentication required.
+- 403: Insufficient permissions.
+- 404: Event not found.
+- 409: Business rule conflict, where appropriate.
+- 500: Unexpected server error.
+
+Requirements:
+
+- Use centralized error handling.
+- Avoid duplicate try/catch logic where existing architecture supports centralized handling.
+- Never expose stack traces in production responses.
+- Return consistent JSON response structures.
+- Keep business logic out of controllers.
+
+# 9. API DOCUMENTATION
+
+Document the following endpoints:
+
+- POST /api/events
+- GET /api/events
+- GET /api/events/:id
+- PUT /api/events/:id
+- DELETE /api/events/:id
+
+Use the existing Swagger/OpenAPI setup if available.
+
+Include:
+- Request body schemas.
+- Query parameters.
+- Authentication requirements.
+- Authorization requirements.
+- Success responses.
+- Error responses.
+
+# 10. FRONTEND INTEGRATION PREPARATION
+
+Do not implement the frontend yet.
+
+Prepare the backend API so that the React frontend can later integrate with it.
+
+Keep response structures consistent.
+
+Ensure:
+- API endpoints are RESTful.
+- Event data types are clearly defined.
+- Validation errors are understandable.
+- Pagination is frontend-friendly.
+- Authentication requirements are documented.
+
+# 11. SECURITY REQUIREMENTS
+
+Pay special attention to:
+
+- JWT verification.
+- Role-based access control.
+- Input validation.
+- Mass-assignment prevention.
+- MongoDB query safety.
+- Invalid ObjectId handling.
+- Sensitive information exposure.
+- Admin privilege escalation.
+- Unauthorized inventory modification.
+
+Do not trust client-supplied user roles.
+
+Always obtain the authenticated user's identity and role from verified server-side authentication context.
+
+# 12. GIT AND COMMIT STRATEGY
+
+Maintain meaningful commits.
+
+Suggested commit sequence:
+
+- test: add event creation authorization tests
+- feat: implement admin-only event creation
+- test: add event validation tests
+- feat: implement event validation
+- test: add upcoming event listing tests
+- feat: implement upcoming event listing
+- test: add event details tests
+- feat: implement event details endpoint
+- test: add event update tests
+- feat: implement event update endpoint
+- test: add event cancellation tests
+- feat: implement event cancellation
+
+These are suggestions, not permission to claim that a test-first sequence occurred when it did not.
+
+Follow the assessment's required AI co-author trailer on every applicable commit.
+
+Never commit:
+- .env files.
+- Database passwords.
+- JWT secrets.
+- API credentials.
+- Personal sensitive information.
+
+Keep the prompts/ directory at the repository root.
+
+# 13. AI CONVERSATION TRANSPARENCY
+
+The Incubyte assessment requires complete, original, unedited AI conversation history.
+
+Requirements:
+
+- Preserve every AI session used for this assessment.
+- Export the original conversation history.
+- Save the original exports inside prompts/.
+- Do not summarize, edit, or fabricate conversation logs.
+- Redact only credentials, personal information, and local paths where permitted.
+- Do not replace actual AI history with this master prompt.
+
+# 14. FINAL VERIFICATION
+
+After completing the Events Module:
+
+Run all relevant tests.
+
+Commands should follow the existing package scripts, for example:
+
+npm test
+npm run build
+
+Verify:
+- All tests pass.
+- TypeScript compilation succeeds.
+- MongoDB integration works.
+- Authentication remains functional.
+- Authorization works correctly.
+- No environment secrets are committed.
+- API endpoints behave as expected.
+- No unnecessary dependencies were introduced.
+
+Provide a final report containing:
+
+1. Implemented features.
+2. API endpoints.
+3. Files created or modified.
+4. Total tests written.
+5. Passing and failing test counts.
+6. Verified RED → GREEN → REFACTOR cycles.
+7. Tests that could not be independently verified.
+8. Security measures implemented.
+9. Git commits created.
+10. Remaining issues.
+
+Do not exaggerate test coverage or TDD compliance.
+
+# 15. HOW TO TEACH ME
+
+I am a beginner in professional full-stack software development.
+
+For every important implementation:
+
+- Explain what the code does.
+- Explain why it is necessary.
+- Explain how files communicate with each other.
+- Explain important TypeScript concepts.
+- Explain MongoDB and Mongoose operations.
+- Explain API request and response flow.
+- Explain how to run commands in VS Code PowerShell.
+- Explain common errors and how to debug them.
+
+Use simple English. When useful, explain difficult concepts in Tamil-English (Tanglish).
+
+Do not dump hundreds of lines of code without explanation.
+
+Give me one manageable TDD step at a time.
+
+Wait for my confirmation before proceeding to the next step.
+
+# START NOW
+
+Begin by inspecting the existing repository.
+
+Do not write or modify any code.
+
+Do not create the Event model yet.
+
+Do not create the Event service yet.
+
+Do not write implementation before tests.
+
+First report the existing project architecture and recommend the very first Events Module test.
+
+Wait for my confirmation.
+
+I have completed the full inspection of the repository without modifying any files or running tests.
+
+1. Existing Backend Architecture & File Flow
+
+Here is how a request travels through your existing backend (backend/src):
+
+text
+Client Request
+   │
+   ▼
+app.ts (CORS, express.json, route mounting, global error handler)
+   │
+   ├── /api/auth/*   ──► auth.routes.ts   ──► auth.validator.ts (Zod) ──► authMiddleware ──► auth.controller.ts ──► auth.service.ts ──► user.model.ts
+   └── /api/events/* ──► event.routes.ts  ──► authMiddleware ──► requireAdmin ──► (currently unstaged) event.controller.ts ──► event.service.ts ──► event.model.ts
+Summary of Inspected Files
+
+  
+
+  
+
+Folder structure:
+
+
+  
+
+  
+Application entry & Express setup: server.ts, app.ts, database.ts
+
+  
+Models: user.model.ts (+ untracked event.model.ts)
+
+  
+Services: auth.service.ts (+ untracked event.service.ts)
+
+  
+Controllers: auth.controller.ts (+ untracked event.controller.ts)
+
+  
+Middleware: auth.middleware.ts
+
+  
+Validators: auth.validator.ts (no event.validator.ts yet)
+
+  
+Routes: auth.routes.ts, event.routes.ts
+
+  
+Tests & config: auth.routes.test.ts, event.test.ts, setup.ts, vitest.config.ts, tsconfig.json, package.json, .env.example
+
+  
+
+  
+
+  
+
+  
+
+Authentication & Authorization (auth.middleware.ts):
+
+
+  
+
+  
+authMiddleware reads Authorization: Bearer <token>, verifies HS256 JWT using getJwtSecret(), checks non-empty sub, and sets res.locals.userId and res.locals.userRole ('user' or 'admin'). Missing/invalid/expired tokens return 401.
+
+  
+requireAdmin (staged from Cycle 2) checks res.locals.userRole !== 'admin' and returns 403 ("Administrator access is required.").
+
+  
+
+  
+
+  
+
+  
+
+User Model & Auth Service (user.model.ts, auth.service.ts):
+
+
+  
+
+  
+User has name, email (unique, lowercase), passwordHash (select: false, stripped in toJSON), role ('user' | 'admin', default 'user'), and timestamps: true.
+
+  
+auth.service.ts uses AuthError(message, statusCode), bcrypt (12 rounds), duplicate-key (11000) -> 409, and mongoose.isValidObjectId checks.
+
+  
+
+  
+
+  
+
+  
+
+Zod Validation & Error Handling (auth.validator.ts, auth.controller.ts, app.ts):
+
+
+  
+
+  
+Validation middleware uses .strict() Zod schemas + schema.safeParse(req.body). On failure it returns HTTP 400 with { success: false, message: 'Request validation failed.', errors: [{ field, message }] }.
+
+  
+app.ts has errorHandler returning 400 for malformed JSON (SyntaxError) and 500 ("Internal server error.") for unhandled errors.
+
+  
+
+  
+
+  
+
+  
+
+MongoDB & Test Stack (database.ts, setup.ts, vitest.config.ts):
+
+
+  
+
+  
+Important note on test runner: Although your master prompt template mentions Jest, package.json uses Vitest (vitest run) + Supertest + mongodb-memory-server (pointing to local C:\Program Files\MongoDB\Server\9.0\bin\mongod.exe on Windows when present). We should continue using Vitest so we don't introduce another framework.
+
+  
+auth.routes.test.ts currently contains 24 it(...) tests. None of the tests have been executed in this session yet.
+
+  
+
+  
+
+  
+
+  
+
+Git Status & Partial Cycle 3 State:
+
+
+  
+
+  
+Latest commit is 5c50e36 (Cycle 1: 401 unauthenticated check).
+
+  
+Staged: Cycle 2 (requireAdmin + 403 test).
+
+  
+Unstaged / Untracked: Partial Cycle 3 code already exists in the working directory (event.model.ts, event.service.ts, event.controller.ts, plus unstaged edits in event.routes.ts and event.test.ts).
+
+  
+That partial Cycle 3 code is still missing Zod validation, availableSeats initialization, default status: 'upcoming', createdAt/updatedAt exposure, and validation/database error handling.
+
+  
+
+  
+
+  
+Recommended First TDD Step (Waiting for Your Confirmation)
+
+Because Cycle 1 & Cycle 2 (401 and 403) already exist, and a partial Cycle 3 draft (201 admin creation) is already sitting unstaged/untracked in your workspace, please confirm which starting point you prefer:
+
+
+  
+
+  
+
+Option A (Clean Cycle 3 RED → GREEN from Cycle 2): If you want a completely pure TDD trail for Cycle 3, you can manually discard the unstaged/untracked Cycle 3 draft (event.controller.ts, event.model.ts, event.service.ts, and unstaged edits in event.routes.ts and event.test.ts) so only Cycle 1 + Cycle 2 remain, and then we write the first failing Cycle 3 test:
+
+
+  
+
+  
+
+Admin (POST /api/events) creates an event in MongoDB and receives HTTP 201 with availableSeats === totalSeats, status: 'upcoming', and server-generated createdAt/updatedAt.
+
+
+  
+
+  
+
+  
+
+  
+
+Option B (Continue from current working tree): First, manually run the current tests to verify what passes/fails right now, and then write our next failing test in event.test.ts for the missing Cycle 3 fields (availableSeats initialized from totalSeats, default status: 'upcoming', and createdAt/updatedAt), followed one-by-one by each Zod validation test (400) and database error handling test.
+
+
+  
+
+  
+
+To check the current test status manually in VS Code PowerShell right now:
+
+powershell
+cd backend
+npm test
+
+Which option (Option A or Option B) would you like to follow, and if you ran npm test, what output did you see?
+
+option B
+
+Great — we will go with Option B (continue from the current working tree).
+
+Before writing our next failing test (RED), we must verify the current baseline ourselves instead of assuming previous tests or the TypeScript build pass.
+
+(Simple note: TDD-la oru pudhu failing test add pannurathukku munnadi, existing tests ellam ippo green-aa irukka nu confirm pannanum — appo dhaan next failure namma pudhu test-naala dhaan varuthu nu 100% theriyum.)
+
+Step 1: Verify Current Baseline Manually
+
+In your VS Code PowerShell terminal (from the repository root event ticket booking system), run:
+
+powershell
+cd backend
+npm test
+npm run build
+
+What these commands do:
+
+
+  
+cd backend — moves into the backend package folder where package.json lives.
+
+  
+npm test — runs vitest run, executing auth.routes.test.ts and event.test.ts against MongoMemoryServer.
+
+  
+npm run build — runs tsc using tsconfig.json to check TypeScript compilation across backend/src.
+
+  
+
+Please run these commands and paste the terminal output here. Once we see the verified baseline, I will add our first failing Cycle 3 test (for availableSeats, default status: 'upcoming', and timestamps) and give you the exact command to observe the RED failure.
+
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system> cd backend
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend> npm test
+
+> backend@1.0.0 test
+> vitest run
+
+
+ RUN  v5.1.2 C:/Users/Home/OneDrive/Desktop/event ticket booking system/backend
+
+stderr | tests/events/event.test.ts
+getPath: MongoMemoryServer: Possible version conflict
+  SystemBinary version: "9.0.4"
+  Requested version:    "8.3.16"
+
+  Using SystemBinary!
+
+stderr | tests/auth.routes.test.ts
+getPath: MongoMemoryServer: Possible version conflict
+  SystemBinary version: "9.0.4"
+  Requested version:    "8.3.16"
+
+  Using SystemBinary!
+
+ ✓ tests/events/event.test.ts (3 tests) 1826ms
+   ✓ Events API (3)
+     ✓ POST /api/events (3)
+       ✓ rejects authenticated non-admin users with HTTP 403 370ms
+ ✓ tests/auth.routes.test.ts (24 tests) 6159ms
+   ✓ authentication routes (24)
+     ✓ POST /api/auth/register (11)
+       ✓ registers a user with normalized email and omits password fields 437ms  
+       ✓ rejects duplicate email registration regardless of case or surrounding whitespace 691ms
+       ✓ stores a bcrypt password hash in MongoDB and strips passwordHash from JSON output 620ms
+       ✓ assigns the default "user" role on public registration 330ms
+       ✓ forces the "user" role at the service layer even if an elevated role is injected 305ms
+     ✓ POST /api/auth/login (5)
+       ✓ logs in an existing user and returns a valid JWT without exposing passwordHash 606ms
+       ✓ uses configurable JWT_EXPIRES_IN when generating login tokens 611ms     
+       ✓ rejects login with an incorrect password 615ms
+     ✓ GET /api/auth/me (8)
+       ✓ rejects an expired JWT token 306ms
+       ✓ returns the current authenticated user for a valid token 331ms
+
+ Test Files  2 passed (2)
+      Tests  27 passed (27)
+   Start at  15:12:25
+   Duration  9.25s (tests 59%, setup 28%, import 12%, transform 1%)
+
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend> npm run build
+
+> backend@1.0.0 build
+> tsc
+
+
+Baseline verified: 27/27 tests passed (3 in event.test.ts and 24 in auth.routes.test.ts) and npm run build compiled cleanly.
+
+Cycle 3 — Step 1: RED (Write One Failing Test)
+Requirement
+
+When an authenticated administrator creates an event via POST /api/events:
+
+
+  
+availableSeats must be initialized automatically from totalSeats
+
+  
+status must default to 'upcoming'
+
+  
+createdAt and updatedAt timestamps must be generated by the server and returned in the response
+
+  
+What I Changed
+
+I added one new test in event.test.ts without modifying any production code yet:
+
+
+  
+Logs in an admin user and sends POST /api/events with validEventPayload (totalSeats: 100).
+
+  
+Checks that the 201 JSON response includes availableSeats: 100, status: 'upcoming', and string timestamps createdAt and updatedAt.
+
+  
+Checks the persisted MongoDB document via Event.findById(...) to verify availableSeats, status, and Date instances for createdAt and updatedAt.
+
+  
+
+Beginner note:
+
+
+  
+In Mongoose, timestamps: true in event.model.ts already stores createdAt and updatedAt as JavaScript Date objects in MongoDB, and when converted to JSON they become ISO date strings (like "2026-12-12T..."). However, toPublicEvent in event.service.ts does not include them yet, and eventSchema does not have availableSeats or status yet — so this test should fail (RED).
+
+  
+Notice we used storedEvent!.get('availableSeats') in the test so TypeScript stays valid before those fields exist on eventSchema. (Idhu RED phase: test fail aaguratha namma kannala paakkanum.)
+
+  
+Run the Test Manually (RED Check)
+
+From your backend directory in VS Code PowerShell, run:
+
+powershell
+npx vitest run tests/events/event.test.ts
+
+(Note: If you are back in the repository root, run cd backend first.)
+
+Please run that command and paste the RED failure output here before I write any production code.
+
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system> cd backend
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend> npm test
+
+> backend@1.0.0 test
+> vitest run
+
+
+ RUN  v5.1.2 C:/Users/Home/OneDrive/Desktop/event ticket booking system/backend
+
+stderr | tests/events/event.test.ts
+getPath: MongoMemoryServer: Possible version conflict
+  SystemBinary version: "9.0.4"
+  Requested version:    "8.3.16"
+
+  Using SystemBinary!
+
+stderr | tests/auth.routes.test.ts
+getPath: MongoMemoryServer: Possible version conflict
+  SystemBinary version: "9.0.4"
+  Requested version:    "8.3.16"
+
+  Using SystemBinary!
+
+ ✓ tests/events/event.test.ts (3 tests) 1826ms
+   ✓ Events API (3)
+     ✓ POST /api/events (3)
+       ✓ rejects authenticated non-admin users with HTTP 403 370ms
+ ✓ tests/auth.routes.test.ts (24 tests) 6159ms
+   ✓ authentication routes (24)
+     ✓ POST /api/auth/register (11)
+       ✓ registers a user with normalized email and omits password fields 437ms  
+       ✓ rejects duplicate email registration regardless of case or surrounding whitespace 691ms
+       ✓ stores a bcrypt password hash in MongoDB and strips passwordHash from JSON output 620ms
+       ✓ assigns the default "user" role on public registration 330ms
+       ✓ forces the "user" role at the service layer even if an elevated role is injected 305ms
+     ✓ POST /api/auth/login (5)
+       ✓ logs in an existing user and returns a valid JWT without exposing passwordHash 606ms
+       ✓ uses configurable JWT_EXPIRES_IN when generating login tokens 611ms     
+       ✓ rejects login with an incorrect password 615ms
+     ✓ GET /api/auth/me (8)
+       ✓ rejects an expired JWT token 306ms
+       ✓ returns the current authenticated user for a valid token 331ms
+
+ Test Files  2 passed (2)
+      Tests  27 passed (27)
+   Start at  15:12:25
+   Duration  9.25s (tests 59%, setup 28%, import 12%, transform 1%)
+
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend> npm run build
+
+> backend@1.0.0 build
+> tsc
+
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend> npx vitest
+ run tests/events/event.test.ts
+
+ RUN  v5.1.2 C:/Users/Home/OneDrive/Desktop/event ticket booking system/backend
+
+stderr | tests/events/event.test.ts
+getPath: MongoMemoryServer: Possible version conflict
+  SystemBinary version: "9.0.4"
+  Requested version:    "8.3.16"
+
+  Using SystemBinary!
+
+ ❯ tests/events/event.test.ts (4 tests | 1 failed) 1663ms
+   ❯ Events API (4)
+     ❯ POST /api/events (4)
+       ✓ rejects unauthenticated requests with HTTP 401 57ms
+       ✓ rejects authenticated non-admin users with HTTP 403 376ms
+       ✓ creates an event in MongoDB when requested by an authenticated admin 219ms
+       × initializes availableSeats from totalSeats, defaults status to upcoming, and includes timestamps 196ms
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/events/event.test.ts > Events API > POST /api/events > initializes availableSeats from totalSeats, defaults status to upcoming, and includes timestamps
+AssertionError: expected undefined to be 100 // Object.is equality
+
+- Expected:
+100
+
++ Received:
+undefined
+
+ ❯ tests/events/event.test.ts:112:55
+    110|       expect(response.status).toBe(201);
+    111|       expect(response.body.success).toBe(true);
+    112|       expect(response.body.data.event.availableSeats).toBe(validEventPa…
+       |                                                       ^
+    113|       expect(response.body.data.event.status).toBe('upcoming');
+    114|       expect(typeof response.body.data.event.createdAt).toBe('string'); 
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 3 passed (4)
+   Start at  15:19:29
+   Duration  4.42s (tests 40%, setup 38%, import 18%, transform 3%)
+
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend> ^C
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend>
+
+Great — that is a genuine RED failure: response.body.data.event.availableSeats was undefined instead of 100 because the schema and service did not yet store or return availableSeats, status, or timestamps.
+
+Cycle 3 — Step 1: GREEN (Minimum Production Code)
+
+I updated two files with the minimum changes needed to make this test pass:
+
+
+  
+
+  
+
+event.model.ts:
+
+
+  
+
+  
+Added EVENT_STATUSES = ['upcoming', 'cancelled'] as const and export type EventStatus.
+(TypeScript concept: as const freezes the array values so EventStatus becomes the exact union type 'upcoming' | 'cancelled' instead of a generic string, matching how USER_ROLES works in user.model.ts.)
+
+  
+Added availableSeats (Number, required: true, min: 0) and status (String, enum: EVENT_STATUSES, default: 'upcoming', required: true) to eventSchema.
+
+  
+
+  
+
+  
+
+  
+
+event.service.ts:
+
+
+  
+
+  
+Extended PublicEvent, EventRecord, and toPublicEvent to include availableSeats, status, createdAt (.toISOString()), and updatedAt (.toISOString()).
+
+  
+Updated createEvent to explicitly set availableSeats: input.totalSeats and status: 'upcoming' when calling Event.create(...).
+(Idhu controller-la illama service-la pannurathunaala, client request body-la availableSeats illa status anuppinaalum server dhaan initial values decide pannum.)
+
+  
+
+  
+
+  
+Run the Test Manually (GREEN Check)
+
+From your backend directory in VS Code PowerShell, run:
+
+powershell
+npx vitest run tests/events/event.test.ts
+
+Please run it and paste the GREEN output here. After we confirm GREEN, we will do a quick REFACTOR & full regression check before moving to the next TDD cycle (Zod validation & mass-assignment protection).
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 3 passed (4)
+   Start at  15:19:29
+   Duration  4.42s (tests 40%, setup 38%, import 18%, transform 3%)
+
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend> ^C
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend> npx vitest
+ run tests/events/event.test.ts
+
+ RUN  v5.1.2 C:/Users/Home/OneDrive/Desktop/event ticket booking system/backend
+
+stderr | tests/events/event.test.ts
+getPath: MongoMemoryServer: Possible version conflict
+  SystemBinary version: "9.0.4"
+  Requested version:    "8.3.16"
+
+  Using SystemBinary!
+
+ ✓ tests/events/event.test.ts (4 tests) 1594ms
+   ✓ Events API (4)
+     ✓ POST /api/events (4)
+       ✓ rejects unauthenticated requests with HTTP 401 49ms
+       ✓ rejects authenticated non-admin users with HTTP 403 359ms
+       ✓ creates an event in MongoDB when requested by an authenticated admin 230ms
+       ✓ initializes availableSeats from totalSeats, defaults status to upcoming, and includes timestamps 207ms
+
+ Test Files  1 passed (1)
+      Tests  4 passed (4)
+   Start at  15:21:03
+   Duration  3.93s (tests 44%, setup 37%, import 15%, transform 4%)
+
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend> 
+
+GREEN confirmed! All 4 tests in event.test.ts passed because:
+
+
+  
+event.model.ts now persists availableSeats, status (default 'upcoming'), and createdAt/updatedAt.
+
+  
+event.service.ts initializes availableSeats from totalSeats, enforces status: 'upcoming', and serializes those fields + ISO timestamps via toPublicEvent.
+
+  
+Cycle 3 — Step 1: REFACTOR & Regression Check
+What I Refactored
+
+In event.test.ts:
+
+
+  
+Extracted createAdminAndGetToken(email) so admin user creation and login are not duplicated across tests.
+
+  
+Replaced storedEvent!.get('availableSeats') and storedEvent!.get('status') with direct typed property access (storedEvent!.availableSeats and storedEvent!.status), now that TypeScript knows those fields from event.model.ts.
+
+  
+Run Full Regression & TypeScript Build Manually
+
+From your backend directory in VS Code PowerShell, run:
+
+powershell
+npm test
+npm run build
+
+Please share the output so we confirm all tests (auth.routes.test.ts + event.test.ts) and tsc stay green after refactoring.
+
+Once verified, our next TDD step will be Event Input Validation & Mass-Assignment Prevention (starting with one failing test for invalid/missing event fields via Zod, following auth.validator.ts conventions). Let me know once you've run the regression check!
+
+
+ RUN  v5.1.2 C:/Users/Home/OneDrive/Desktop/event ticket booking system/backend
+
+stderr | tests/events/event.test.ts
+getPath: MongoMemoryServer: Possible version conflict
+  SystemBinary version: "9.0.4"
+  Requested version:    "8.3.16"
+
+  Using SystemBinary!
+
+ ✓ tests/events/event.test.ts (4 tests) 1594ms
+   ✓ Events API (4)
+     ✓ POST /api/events (4)
+       ✓ rejects unauthenticated requests with HTTP 401 49ms
+       ✓ rejects authenticated non-admin users with HTTP 403 359ms
+       ✓ creates an event in MongoDB when requested by an authenticated admin 230ms
+       ✓ initializes availableSeats from totalSeats, defaults status to upcoming, and includes timestamps 207ms
+
+ Test Files  1 passed (1)
+      Tests  4 passed (4)
+   Start at  15:21:03
+   Duration  3.93s (tests 44%, setup 37%, import 15%, transform 4%)
+
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend> npm test
+
+> backend@1.0.0 test
+> vitest run
+
+
+ RUN  v5.1.2 C:/Users/Home/OneDrive/Desktop/event ticket booking system/backend
+
+stderr | tests/auth.routes.test.ts
+getPath: MongoMemoryServer: Possible version conflict
+  SystemBinary version: "9.0.4"
+  Requested version:    "8.3.16"
+
+  Using SystemBinary!
+
+stderr | tests/events/event.test.ts
+getPath: MongoMemoryServer: Possible version conflict
+  SystemBinary version: "9.0.4"
+  Requested version:    "8.3.16"
+
+  Using SystemBinary!
+
+ ✓ tests/events/event.test.ts (4 tests) 1860ms
+   ✓ Events API (4)
+     ✓ POST /api/events (4)
+       ✓ rejects authenticated non-admin users with HTTP 403 392ms
+ ✓ tests/auth.routes.test.ts (24 tests) 6103ms
+   ✓ authentication routes (24)
+     ✓ POST /api/auth/register (11)
+       ✓ registers a user with normalized email and omits password fields 480ms  
+       ✓ rejects duplicate email registration regardless of case or surrounding whitespace 712ms
+       ✓ stores a bcrypt password hash in MongoDB and strips passwordHash from JSON output 627ms
+       ✓ assigns the default "user" role on public registration 321ms
+       ✓ forces the "user" role at the service layer even if an elevated role is injected 314ms
+     ✓ POST /api/auth/login (5)
+       ✓ logs in an existing user and returns a valid JWT without exposing passwordHash 659ms
+       ✓ uses configurable JWT_EXPIRES_IN when generating login tokens 606ms     
+       ✓ rejects login with an incorrect password 606ms
+     ✓ GET /api/auth/me (8)
+       ✓ rejects an expired JWT token 308ms
+       ✓ returns the current authenticated user for a valid token 328ms
+
+ Test Files  2 passed (2)
+      Tests  28 passed (28)
+   Start at  15:22:30
+   Duration  8.77s (tests 64%, setup 24%, import 10%, transform 2%)
+
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend> npm run build
+
+> backend@1.0.0 build
+> tsc
+
+
+Awesome — 28/28 regression tests passed and npm run build succeeded! Cycle 3 Step 1 (RED → GREEN → REFACTOR) is complete.
+
+Now let's start the next TDD cycle: Event Input Validation (Zod).
+
+Cycle 3 — Step 2 (Validation): RED (Write One Failing Test)
+Requirement
+
+POST /api/events must validate incoming payloads with Zod (matching auth.validator.ts) and return HTTP 400 with { success: false, message: 'Request validation failed.' } when title is missing or blank ("   ").
+
+What I Changed
+
+I added one failing test in event.test.ts:
+
+
+  
+Sends a request without title and expects 400 ("Request validation failed.").
+
+  
+Sends a request with title: '   ' (whitespace only) and expects 400 ("Request validation failed.").
+
+  
+
+Why it should fail right now (RED):
+We do not have a Zod validation middleware on POST /api/events yet. Without validation, the request reaches Mongoose Event.create(...), Mongoose throws a ValidationError, event.controller.ts passes it to next(error), and app.ts returns HTTP 500 instead of HTTP 400.
+(Zod middleware illaatha naala, bad request Mongoose-kku poyi 500 server error-aa fail aagum — namma adhukku munnadiye 400 validation error-aa thadukkanum.)
+
+Run the Test Manually (RED Check)
+
+From your backend directory in VS Code PowerShell, run:
+
+powershell
+npx vitest run tests/events/event.test.ts
+
+Please share the RED output here before I implement the Zod validator.
+
+failed....continue with green anf refactor
+Cycle 3 — Step 2 (Validation): GREEN (Minimum Production Code)
+
+(Tip: When you run tests manually, please paste the terminal output when you can so our assessment records stay complete.)
+
+I implemented the minimum Zod validation layer to make the title validation test pass while reusing your existing validation pattern:
+
+
+  
+
+  
+
+Shared validateBody middleware (validate.middleware.ts):
+
+
+  
+
+  
+Extracted validateBody(schema) from auth.validator.ts so both Auth and Events share one validation helper without duplicating logic.
+
+  
+Runs schema.safeParse(req.body). On failure, responds with HTTP 400 ({ success: false, message: 'Request validation failed.', errors }). On success, replaces req.body with result.data and calls next().
+
+  
+
+  
+
+  
+
+  
+
+Updated Auth Validator (auth.validator.ts):
+
+
+  
+
+  
+Now imports validateBody from validate.middleware.ts (auth validation rules are completely unchanged).
+
+  
+
+  
+
+  
+
+  
+
+Created Event Validator (event.validator.ts):
+
+
+  
+
+  
+Defines the minimal createEventSchema enforcing title: z.string().trim().min(1) and keeping the base types for the other 5 valid fields (description, date, location, ticketPrice, totalSeats) so existing tests remain green. (Other validation constraints will each get their own RED → GREEN cycle next.)
+
+  
+
+  
+
+  
+
+  
+
+Wired into Event Routes (event.routes.ts):
+
+
+  
+
+  
+Middleware order on POST /api/events:
+authMiddleware (401) → requireAdmin (403) → validateCreateEvent (400) → createEventHandler (201).
+
+  
+(Why this order? Authentication & role checks run first, so unauthorized callers never trigger or inspect body validation rules.)
+
+  
+
+  
+
+  
+Run the Tests Manually (GREEN + Auth Regression Check)
+
+Because we also extracted validateBody out of auth.validator.ts, run the full suite and TypeScript build from backend:
+
+powershell
+npm test
+npm run build
+
+Please share the terminal output here so we confirm GREEN before moving to the next validation test!
+
+continue 
+
+Before I add the next failing test, could you please run the previous GREEN check in your backend terminal and paste the output (or confirm whether all tests and tsc passed)?
+
+powershell
+npm test
+npm run build
+
+(Because of the strict TDD rule — "Wait for me to share GREEN output" and "Never claim TDD compliance without evidence" — I want to verify Step 2 is green before we start Step 3's RED test for description and location validation.)
+
+
+> backend@1.0.0 build
+> tsc
+
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend> npm test
+
+> backend@1.0.0 test
+> vitest run
+
+
+ RUN  v5.1.2 C:/Users/Home/OneDrive/Desktop/event ticket booking system/backend
+
+stderr | tests/auth.routes.test.ts
+getPath: MongoMemoryServer: Possible version conflict
+  SystemBinary version: "9.0.4"
+  Requested version:    "8.3.16"
+
+  Using SystemBinary!
+
+stderr | tests/events/event.test.ts
+getPath: MongoMemoryServer: Possible version conflict
+  SystemBinary version: "9.0.4"
+  Requested version:    "8.3.16"
+
+  Using SystemBinary!
+
+ ✓ tests/events/event.test.ts (5 tests) 2039ms
+   ✓ Events API (5)
+     ✓ POST /api/events (5)
+       ✓ rejects authenticated non-admin users with HTTP 403 360ms
+ ✓ tests/auth.routes.test.ts (24 tests) 6077ms
+   ✓ authentication routes (24)
+     ✓ POST /api/auth/register (11)
+       ✓ registers a user with normalized email and omits password fields 435ms  
+       ✓ rejects duplicate email registration regardless of case or surrounding whitespace 755ms
+       ✓ stores a bcrypt password hash in MongoDB and strips passwordHash from JSON output 679ms
+       ✓ assigns the default "user" role on public registration 328ms
+       ✓ forces the "user" role at the service layer even if an elevated role is injected 306ms
+     ✓ POST /api/auth/login (5)
+       ✓ logs in an existing user and returns a valid JWT without exposing passwordHash 606ms
+       ✓ uses configurable JWT_EXPIRES_IN when generating login tokens 630ms     
+       ✓ rejects login with an incorrect password 599ms
+     ✓ GET /api/auth/me (8)
+       ✓ rejects an expired JWT token 311ms
+       ✓ returns the current authenticated user for a valid token 307ms
+
+ Test Files  2 passed (2)
+      Tests  29 passed (29)
+   Start at  15:28:13
+   Duration  8.61s (tests 65%, setup 24%, import 10%, transform 1%)
+
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend> npm run build
+
+> backend@1.0.0 build
+> tsc
+
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend> npm test
+
+> backend@1.0.0 test
+> vitest run
+
+
+ RUN  v5.1.2 C:/Users/Home/OneDrive/Desktop/event ticket booking system/backend
+
+stderr | tests/events/event.test.ts
+getPath: MongoMemoryServer: Possible version conflict
+  SystemBinary version: "9.0.4"
+  Requested version:    "8.3.16"
+
+  Using SystemBinary!
+
+stderr | tests/auth.routes.test.ts
+getPath: MongoMemoryServer: Possible version conflict
+  SystemBinary version: "9.0.4"
+  Requested version:    "8.3.16"
+
+  Using SystemBinary!
+
+ ✓ tests/events/event.test.ts (5 tests) 1928ms
+   ✓ Events API (5)
+     ✓ POST /api/events (5)
+       ✓ rejects authenticated non-admin users with HTTP 403 366ms
+ ✓ tests/auth.routes.test.ts (24 tests) 5843ms
+   ✓ authentication routes (24)
+     ✓ POST /api/auth/register (11)
+       ✓ registers a user with normalized email and omits password fields 419ms  
+       ✓ rejects duplicate email registration regardless of case or surrounding whitespace 750ms
+       ✓ stores a bcrypt password hash in MongoDB and strips passwordHash from JSON output 620ms
+       ✓ assigns the default "user" role on public registration 305ms
+       ✓ forces the "user" role at the service layer even if an elevated role is injected 321ms
+     ✓ POST /api/auth/login (5)
+       ✓ logs in an existing user and returns a valid JWT without exposing passwordHash 629ms
+       ✓ uses configurable JWT_EXPIRES_IN when generating login tokens 607ms     
+       ✓ rejects login with an incorrect password 601ms
+     ✓ GET /api/auth/me (8)
+       ✓ rejects an expired JWT token 305ms
+       ✓ returns the current authenticated user for a valid token 312ms
+
+ Test Files  2 passed (2)
+      Tests  29 passed (29)
+   Start at  15:31:18
+   Duration  8.31s (tests 64%, setup 25%, import 10%, transform 1%)
+
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend> npm run build
+
+> backend@1.0.0 build
+> tsc
+
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend> 
+
+GREEN confirmed! All 29/29 tests (5 in event.test.ts and 24 in auth.routes.test.ts) and npm run build passed.
+
+Cycle 3 — Step 3 (Validation): RED (Write One Failing Test)
+Requirement
+
+POST /api/events must return HTTP 400 ("Request validation failed.") when description or location is missing or blank ("   ").
+
+What I Changed
+
+I added one new test in event.test.ts:
+
+
+  
+Rejects missing description with HTTP 400
+
+  
+Rejects whitespace-only description with HTTP 400
+
+  
+Rejects missing location with HTTP 400
+
+  
+Rejects whitespace-only location with HTTP 400
+
+  
+
+Why it should fail right now (RED):
+In event.validator.ts, description and location are only z.string(), which allows empty/whitespace strings like '   '. Those blank strings slip past Zod into Mongoose Event.create(...), causing a Mongoose ValidationError and a 500 response instead of 400.
+
+(Let me make the test edit now — applying it to event.test.ts.)
+
+Wait — let me apply the edit first before asking you to run it! Let me call edit_file now.
+
+Cycle 3 — Step 3 (Validation): RED (Write One Failing Test)
+Requirement
+
+POST /api/events must return HTTP 400 ("Request validation failed.") when description or location is missing or blank ("   ").
+
+What I Changed
+
+I added one failing test in event.test.ts covering:
+
+
+  
+missing description
+
+  
+whitespace-only description ('   ')
+
+  
+missing location
+
+  
+whitespace-only location ('   ')
+
+  
+
+Why it should fail right now (RED):
+In event.validator.ts, description and location currently only use z.string(), which allows empty or whitespace-only strings like '   '. Those slip past Zod and fail inside Mongoose Event.create(...), producing HTTP 500 instead of 400.
+
+Run the Test Manually (RED Check)
+
+From your backend directory in VS Code PowerShell, run:
+
+powershell
+npx vitest run tests/events/event.test.ts
+
+Please share the RED failure output here before I update event.validator.ts.
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 5 passed (6)
+   Start at  15:33:12
+   Duration  4.09s (tests 52%, setup 29%, import 15%, transform 3%)
+Cycle 3 — Step 3 (Validation): GREEN (Minimum Production Code)
+
+I updated event.validator.ts so description and location also require non-empty trimmed strings (sharing a nonEmptyText = z.string().trim().min(1) schema with title).
+
+Run the Test Manually (GREEN Check)
+
+From your backend directory in VS Code PowerShell, run:
+
+powershell
+npx vitest run tests/events/event.test.ts
+
+Please share the GREEN output here so we can move on to the next validation cycle (date validation: missing, invalid format, and past date).
+
+(Wait — let me apply the edit to event.validator.ts first!)
+
+Let me call edit_file now.
+
+Cycle 3 — Step 3 (Validation): GREEN (Minimum Production Code)
+
+I updated event.validator.ts so title, description, and location share a nonEmptyText schema (z.string().trim().min(1)). This rejects missing or whitespace-only description and location values with HTTP 400 before reaching the controller or Mongoose.
+
+Run the Test Manually (GREEN Check)
+
+From your backend directory in VS Code PowerShell, run:
+
+powershell
+npx vitest run tests/events/event.test.ts
+
+Please share the GREEN output here before we add the next failing test (date validation: missing, invalid format, and past date).
+
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend> npx vitest
+ run tests/events/event.test.ts
+
+ RUN  v5.1.2 C:/Users/Home/OneDrive/Desktop/event ticket booking system/backend
+
+stderr | tests/events/event.test.ts
+getPath: MongoMemoryServer: Possible version conflict
+  SystemBinary version: "9.0.4"
+  Requested version:    "8.3.16"
+
+  Using SystemBinary!
+
+ ✓ tests/events/event.test.ts (6 tests) 1898ms
+   ✓ Events API (6)
+     ✓ POST /api/events (6)
+       ✓ rejects unauthenticated requests with HTTP 401 50ms
+       ✓ rejects authenticated non-admin users with HTTP 403 336ms
+       ✓ creates an event in MongoDB when requested by an authenticated admin 201ms
+       ✓ initializes availableSeats from totalSeats, defaults status to upcoming, and includes timestamps 171ms
+       ✓ rejects event creation with HTTP 400 when title is missing or empty 169ms
+       ✓ rejects event creation with HTTP 400 when description or location is missing or empty 178ms
+
+ Test Files  1 passed (1)
+      Tests  6 passed (6)
+   Start at  15:34:07
+   Duration  4.15s (tests 49%, setup 33%, import 15%, transform 3%)
+
+
+GREEN confirmed! All 6 tests in event.test.ts passed.
+
+Cycle 3 — Step 4 (Validation): RED (Write One Failing Test)
+Requirement
+
+POST /api/events must return HTTP 400 ("Request validation failed.") when date is:
+
+
+  
+missing
+
+  
+an invalid date string (e.g. 'not-a-valid-date')
+
+  
+a date in the past
+
+  
+What I Changed
+
+I added one failing test in event.test.ts checking all three invalid date cases.
+
+Why it should fail right now (RED):
+In event.validator.ts, date is currently just z.union([z.string(), z.date()]). That allows 'not-a-valid-date' (which crashes Mongoose with 500) and also allows past dates (which would create an event in the past with 201).
+
+Run the Test Manually (RED Check)
+
+From your backend directory in VS Code PowerShell, run:
+
+powershell
+npx vitest run tests/events/event.test.ts
+
+Please share the RED output here before I update event.validator.ts.
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/events/event.test.ts > Events API > POST /api/events > rejects event creation with HTTP 400 when description or location is missing or empty
+AssertionError: expected 500 to be 400 // Object.is equality
+
+- Expected
++ Received
+
+- 400
++ 500
+
+ ❯ tests/events/event.test.ts:171:33
+    169|           .send(payload);
+    170|
+    171|         expect(response.status).toBe(400);
+       |                                 ^
+    172|         expect(response.body.success).toBe(false);
+    173|         expect(response.body.message).toBe('Request validation failed.'…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 5 passed (6)
+   Start at  15:33:12
+   Duration  4.09s (tests 52%, setup 29%, import 15%, transform 3%)
+
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend> npx vitest
+ run tests/events/event.test.ts
+
+ RUN  v5.1.2 C:/Users/Home/OneDrive/Desktop/event ticket booking system/backend
+
+stderr | tests/events/event.test.ts
+getPath: MongoMemoryServer: Possible version conflict
+  SystemBinary version: "9.0.4"
+  Requested version:    "8.3.16"
+
+  Using SystemBinary!
+
+ ✓ tests/events/event.test.ts (6 tests) 1898ms
+   ✓ Events API (6)
+     ✓ POST /api/events (6)
+       ✓ rejects unauthenticated requests with HTTP 401 50ms
+       ✓ rejects authenticated non-admin users with HTTP 403 336ms
+       ✓ creates an event in MongoDB when requested by an authenticated admin 201ms
+       ✓ initializes availableSeats from totalSeats, defaults status to upcoming, and includes timestamps 171ms
+       ✓ rejects event creation with HTTP 400 when title is missing or empty 169ms
+       ✓ rejects event creation with HTTP 400 when description or location is missing or empty 178ms
+
+ Test Files  1 passed (1)
+      Tests  6 passed (6)
+   Start at  15:34:07
+   Duration  4.15s (tests 49%, setup 33%, import 15%, transform 3%)
+
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend> npx vitest
+ run tests/events/event.test.ts
+
+ RUN  v5.1.2 C:/Users/Home/OneDrive/Desktop/event ticket booking system/backend
+
+stderr | tests/events/event.test.ts
+getPath: MongoMemoryServer: Possible version conflict
+  SystemBinary version: "9.0.4"
+  Requested version:    "8.3.16"
+
+  Using SystemBinary!
+
+ ❯ tests/events/event.test.ts (7 tests | 1 failed) 2118ms
+   ❯ Events API (7)
+     ❯ POST /api/events (7)
+       ✓ rejects unauthenticated requests with HTTP 401 54ms
+       ✓ rejects authenticated non-admin users with HTTP 403 339ms
+       ✓ creates an event in MongoDB when requested by an authenticated admin 180ms
+       ✓ initializes availableSeats from totalSeats, defaults status to upcoming, and includes timestamps 170ms
+       ✓ rejects event creation with HTTP 400 when title is missing or empty 176ms
+       ✓ rejects event creation with HTTP 400 when description or location is missing or empty 202ms
+       × rejects event creation with HTTP 400 when date is missing, invalid, or in the past 225ms
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/events/event.test.ts > Events API > POST /api/events > rejects event creation with HTTP 400 when date is missing, invalid, or in the past
+AssertionError: expected 500 to be 400 // Object.is equality
+
+- Expected
++ Received
+
+- 400
++ 500
+
+ ❯ tests/events/event.test.ts:197:33
+    195|           .send(payload);
+    196|
+    197|         expect(response.status).toBe(400);
+       |                                 ^
+    198|         expect(response.body.success).toBe(false);
+    199|         expect(response.body.message).toBe('Request validation failed.'…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 6 passed (7)
+   Start at  15:35:59
+   Duration  4.31s (tests 52%, setup 31%, import 14%, transform 3%)
+Cycle 3 — Step 4 (Validation): GREEN (Minimum Production Code)
+
+I updated event.validator.ts to add futureDate validation:
+
+
+  
+Accepts a non-empty string or Date.
+
+  
+First .refine(...) checks !Number.isNaN(parseDate(value).getTime()) so invalid date strings like 'not-a-valid-date' fail with "Date must be a valid date." (HTTP 400).
+
+  
+Second .refine(...) checks parseDate(value).getTime() > Date.now() so past dates fail with "Event date must be in the future." (HTTP 400).
+
+  
+Run the Test Manually (GREEN Check)
+
+From your backend directory in VS Code PowerShell, run:
+
+powershell
+npx vitest run tests/events/event.test.ts
+
+Please share the GREEN output here before we write the next failing test (ticketPrice and totalSeats numeric validation).
+
+33%, import 15%, transform 3%)
+
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend> npx vitest
+ run tests/events/event.test.ts
+
+ RUN  v5.1.2 C:/Users/Home/OneDrive/Desktop/event ticket booking system/backend
+
+stderr | tests/events/event.test.ts
+getPath: MongoMemoryServer: Possible version conflict
+  SystemBinary version: "9.0.4"
+  Requested version:    "8.3.16"
+
+  Using SystemBinary!
+
+ ❯ tests/events/event.test.ts (7 tests | 1 failed) 2118ms
+   ❯ Events API (7)
+     ❯ POST /api/events (7)
+       ✓ rejects unauthenticated requests with HTTP 401 54ms
+       ✓ rejects authenticated non-admin users with HTTP 403 339ms
+       ✓ creates an event in MongoDB when requested by an authenticated admin 180ms
+       ✓ initializes availableSeats from totalSeats, defaults status to upcoming, and includes timestamps 170ms
+       ✓ rejects event creation with HTTP 400 when title is missing or empty 176ms
+       ✓ rejects event creation with HTTP 400 when description or location is missing or empty 202ms
+       × rejects event creation with HTTP 400 when date is missing, invalid, or in the past 225ms
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/events/event.test.ts > Events API > POST /api/events > rejects event creation with HTTP 400 when date is missing, invalid, or in the past
+AssertionError: expected 500 to be 400 // Object.is equality
+
+- Expected
++ Received
+
+- 400
++ 500
+
+ ❯ tests/events/event.test.ts:197:33
+    195|           .send(payload);
+    196|
+    197|         expect(response.status).toBe(400);
+       |                                 ^
+    198|         expect(response.body.success).toBe(false);
+    199|         expect(response.body.message).toBe('Request validation failed.'…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 6 passed (7)
+   Start at  15:35:59
+   Duration  4.31s (tests 52%, setup 31%, import 14%, transform 3%)
+
+It looks like that pasted output is from the earlier RED run (Start at 15:35:59) before the update to event.validator.ts was saved.
+
+Please run the command again in your backend PowerShell terminal to verify the GREEN result:
+
+powershell
+npx vitest run tests/events/event.test.ts
+
+Share the fresh output here once it runs.
+
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend> npx vitest
+ run tests/events/event.test.ts
+
+ RUN  v5.1.2 C:/Users/Home/OneDrive/Desktop/event ticket booking system/backend
+
+stderr | tests/events/event.test.ts
+getPath: MongoMemoryServer: Possible version conflict
+  SystemBinary version: "9.0.4"
+  Requested version:    "8.3.16"
+
+  Using SystemBinary!
+
+ ✓ tests/events/event.test.ts (7 tests) 2255ms
+   ✓ Events API (7)
+     ✓ POST /api/events (7)
+       ✓ rejects unauthenticated requests with HTTP 401 54ms
+       ✓ rejects authenticated non-admin users with HTTP 403 369ms
+       ✓ creates an event in MongoDB when requested by an authenticated admin 234ms
+       ✓ initializes availableSeats from totalSeats, defaults status to upcoming, and includes timestamps 192ms
+       ✓ rejects event creation with HTTP 400 when title is missing or empty 202ms
+       ✓ rejects event creation with HTTP 400 when description or location is missing or empty 217ms
+       ✓ rejects event creation with HTTP 400 when date is missing, invalid, or in the past 199ms
+
+ Test Files  1 passed (1)
+      Tests  7 passed (7)
+   Start at  15:39:06
+   Duration  4.57s (tests 53%, setup 30%, import 14%, transform 3%)
+
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend> 
+
+GREEN confirmed! All 7 tests in event.test.ts passed.
+
+Cycle 3 — Step 5 (Validation): RED (Write One Failing Test)
+Requirement
+
+POST /api/events must return HTTP 400 ("Request validation failed.") when ticketPrice is negative, non-numeric, or missing (while 0 should remain valid for free events).
+
+What I Changed
+
+I added one failing test in event.test.ts checking:
+
+
+  
+negative ticketPrice (-1)
+
+  
+invalid non-number ticketPrice ('free')
+
+  
+missing ticketPrice
+
+  
+
+Why it should fail right now (RED):
+In event.validator.ts, ticketPrice is currently z.number(), which allows negative numbers like -1 and lets the event be created with HTTP 201 instead of rejecting it with 400.
+
+Run the Test Manually (RED Check)
+
+From your backend directory in VS Code PowerShell, run:
+
+powershell
+npx vitest run tests/events/event.test.ts
+
+Please share the RED output here before I update event.validator.ts.
+
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend> npx vitest
+ run tests/events/event.test.ts
+
+ RUN  v5.1.2 C:/Users/Home/OneDrive/Desktop/event ticket booking system/backend
+
+stderr | tests/events/event.test.ts
+getPath: MongoMemoryServer: Possible version conflict
+  SystemBinary version: "9.0.4"
+  Requested version:    "8.3.16"
+
+  Using SystemBinary!
+
+ ❯ tests/events/event.test.ts (8 tests | 1 failed) 2304ms
+   ❯ Events API (8)
+     ❯ POST /api/events (8)
+       ✓ rejects unauthenticated requests with HTTP 401 57ms
+       ✓ rejects authenticated non-admin users with HTTP 403 343ms
+       ✓ creates an event in MongoDB when requested by an authenticated admin 181ms
+       ✓ initializes availableSeats from totalSeats, defaults status to upcoming, and includes timestamps 196ms
+       ✓ rejects event creation with HTTP 400 when title is missing or empty 174ms
+       ✓ rejects event creation with HTTP 400 when description or location is missing or empty 177ms
+       ✓ rejects event creation with HTTP 400 when date is missing, invalid, or in the past 171ms
+       × rejects event creation with HTTP 400 when ticketPrice is negative or invalid 166ms
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/events/event.test.ts > Events API > POST /api/events > rejects event creation with HTTP 400 when ticketPrice is negative or invalid
+AssertionError: expected 201 to be 400 // Object.is equality
+
+- Expected
++ Received
+
+- 400
++ 201
+
+ ❯ tests/events/event.test.ts:223:33
+    221|           .send(payload);
+    222|
+    223|         expect(response.status).toBe(400);
+       |                                 ^
+    224|         expect(response.body.success).toBe(false);
+    225|         expect(response.body.message).toBe('Request validation failed.'…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 7 passed (8)
+   Start at  15:41:07
+   Duration  4.54s (tests 54%, setup 30%, import 14%, transform 3%)
+
+Cycle 3 — Step 5 (Validation): GREEN (Minimum Production Code)
+
+I updated ticketPrice in event.validator.ts from z.number() to z.number().nonnegative().
+(This rejects negative prices like -1 with HTTP 400 while still allowing 0 for free events.)
+
+Run the Test Manually (GREEN Check)
+
+From your backend directory in VS Code PowerShell, run:
+
+powershell
+npx vitest run tests/events/event.test.ts
+
+Please share the GREEN output here before we add the next failing test (totalSeats validation: zero, negative, decimal, and missing).
+
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend> npx vitest
+ run tests/events/event.test.ts
+
+ RUN  v5.1.2 C:/Users/Home/OneDrive/Desktop/event ticket booking system/backend
+
+stderr | tests/events/event.test.ts
+getPath: MongoMemoryServer: Possible version conflict
+  SystemBinary version: "9.0.4"
+  Requested version:    "8.3.16"
+
+  Using SystemBinary!
+
+ ✓ tests/events/event.test.ts (8 tests) 2302ms
+   ✓ Events API (8)
+     ✓ POST /api/events (8)
+       ✓ rejects unauthenticated requests with HTTP 401 50ms
+       ✓ rejects authenticated non-admin users with HTTP 403 334ms
+       ✓ creates an event in MongoDB when requested by an authenticated admin 227ms
+       ✓ initializes availableSeats from totalSeats, defaults status to upcoming, and includes timestamps 177ms
+       ✓ rejects event creation with HTTP 400 when title is missing or empty 190ms
+       ✓ rejects event creation with HTTP 400 when description or location is missing or empty 199ms
+       ✓ rejects event creation with HTTP 400 when date is missing, invalid, or in the past 180ms
+       ✓ rejects event creation with HTTP 400 when ticketPrice is negative or invalid 174ms
+
+ Test Files  1 passed (1)
+      Tests  8 passed (8)
+   Start at  15:42:45
+   Duration  4.98s (tests 49%, setup 33%, import 16%, transform 3%)
+
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend> 
+
+GREEN confirmed! All 8 tests in event.test.ts passed.
+
+Cycle 3 — Step 6 (Validation): RED (Write One Failing Test)
+Requirement
+
+POST /api/events must return HTTP 400 ("Request validation failed.") when totalSeats is zero (0), negative (-5), a decimal (10.5), or missing.
+
+What I Changed
+
+I added one failing test in event.test.ts checking all four invalid totalSeats cases.
+
+Why it should fail right now (RED):
+In event.validator.ts, totalSeats is currently z.number(), which allows 0, -5, and 10.5 and returns 201 instead of 400.
+
+Run the Test Manually (RED Check)
+
+From your backend directory in VS Code PowerShell, run:
+
+powershell
+npx vitest run tests/events/event.test.ts
+
+Please share the RED output here before I update event.validator.ts.
+
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend> npx vitest
+ run tests/events/event.test.ts
+
+ RUN  v5.1.2 C:/Users/Home/OneDrive/Desktop/event ticket booking system/backend
+
+stderr | tests/events/event.test.ts
+getPath: MongoMemoryServer: Possible version conflict
+  SystemBinary version: "9.0.4"
+  Requested version:    "8.3.16"
+
+  Using SystemBinary!
+
+ ✓ tests/events/event.test.ts (8 tests) 2302ms
+   ✓ Events API (8)
+     ✓ POST /api/events (8)
+       ✓ rejects unauthenticated requests with HTTP 401 50ms
+       ✓ rejects authenticated non-admin users with HTTP 403 334ms
+       ✓ creates an event in MongoDB when requested by an authenticated admin 227ms
+       ✓ initializes availableSeats from totalSeats, defaults status to upcoming, and includes timestamps 177ms
+       ✓ rejects event creation with HTTP 400 when title is missing or empty 190ms
+       ✓ rejects event creation with HTTP 400 when description or location is missing or empty 199ms
+       ✓ rejects event creation with HTTP 400 when date is missing, invalid, or in the past 180ms
+       ✓ rejects event creation with HTTP 400 when ticketPrice is negative or invalid 174ms
+
+ Test Files  1 passed (1)
+      Tests  8 passed (8)
+   Start at  15:42:45
+   Duration  4.98s (tests 49%, setup 33%, import 16%, transform 3%)
+
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend> npx vitest
+ run tests/events/event.test.ts
+
+ RUN  v5.1.2 C:/Users/Home/OneDrive/Desktop/event ticket booking system/backend
+
+stderr | tests/events/event.test.ts
+getPath: MongoMemoryServer: Possible version conflict
+  SystemBinary version: "9.0.4"
+  Requested version:    "8.3.16"
+
+  Using SystemBinary!
+
+ ❯ tests/events/event.test.ts (9 tests | 1 failed) 4766ms
+   ❯ Events API (9)
+     ❯ POST /api/events (9)
+       ✓ rejects unauthenticated requests with HTTP 401 108ms
+       ✓ rejects authenticated non-admin users with HTTP 403 735ms
+       ✓ creates an event in MongoDB when requested by an authenticated admin 346ms
+       ✓ initializes availableSeats from totalSeats, defaults status to upcoming, and includes timestamps 306ms
+       ✓ rejects event creation with HTTP 400 when title is missing or empty 304ms
+       ✓ rejects event creation with HTTP 400 when description or location is missing or empty 317ms
+       ✓ rejects event creation with HTTP 400 when date is missing, invalid, or in the past 346ms
+       ✓ rejects event creation with HTTP 400 when ticketPrice is negative or invalid 382ms
+       × rejects event creation with HTTP 400 when totalSeats is zero, negative, decimal, or missing 395ms
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/events/event.test.ts > Events API > POST /api/events > rejects event creation with HTTP 400 when totalSeats is zero, negative, decimal, or missing   
+AssertionError: expected 201 to be 400 // Object.is equality
+
+- Expected
++ Received
+
+- 400
++ 201
+
+ ❯ tests/events/event.test.ts:250:33
+    248|           .send(payload);
+    249|
+    250|         expect(response.status).toBe(400);
+       |                                 ^
+    251|         expect(response.body.success).toBe(false);
+    252|         expect(response.body.message).toBe('Request validation failed.'…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 8 passed (9)
+   Start at  15:44:23
+   Duration  8.43s (tests 59%, setup 21%, import 17%, transform 3%)
+
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend> npx vitest
+ run tests/events/event.test.ts
+
+ RUN  v5.1.2 C:/Users/Home/OneDrive/Desktop/event ticket booking system/backend
+
+stderr | tests/events/event.test.ts
+getPath: MongoMemoryServer: Possible version conflict
+  SystemBinary version: "9.0.4"
+  Requested version:    "8.3.16"
+
+  Using SystemBinary!
+
+ ❯ tests/events/event.test.ts (9 tests | 1 failed) 2628ms
+   ❯ Events API (9)
+     ❯ POST /api/events (9)
+       ✓ rejects unauthenticated requests with HTTP 401 61ms
+       ✓ rejects authenticated non-admin users with HTTP 403 386ms
+       ✓ creates an event in MongoDB when requested by an authenticated admin 184ms
+       ✓ initializes availableSeats from totalSeats, defaults status to upcoming, and includes timestamps 170ms
+       ✓ rejects event creation with HTTP 400 when title is missing or empty 195ms
+       ✓ rejects event creation with HTTP 400 when description or location is missing or empty 205ms
+       ✓ rejects event creation with HTTP 400 when date is missing, invalid, or in the past 199ms
+       ✓ rejects event creation with HTTP 400 when ticketPrice is negative or invalid 171ms
+       × rejects event creation with HTTP 400 when totalSeats is zero, negative, decimal, or missing 184ms
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/events/event.test.ts > Events API > POST /api/events > rejects event creation with HTTP 400 when totalSeats is zero, negative, decimal, or missing   
+AssertionError: expected 201 to be 400 // Object.is equality
+
+- Expected
++ Received
+
+- 400
++ 201
+
+ ❯ tests/events/event.test.ts:250:33
+    248|           .send(payload);
+    249|
+    250|         expect(response.status).toBe(400);
+       |                                 ^
+    251|         expect(response.body.success).toBe(false);
+    252|         expect(response.body.message).toBe('Request validation failed.'…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 8 passed (9)
+   Start at  15:50:46
+   Duration  5.32s (tests 52%, setup 30%, import 16%, transform 2%)
+
+Cycle 3 — Step 6 (Validation): GREEN (Minimum Production Code)
+
+I updated totalSeats in event.validator.ts from z.number() to z.number().int().positive().
+
+
+  
+.int() rejects decimal numbers like 10.5.
+
+  
+.positive() requires > 0, rejecting 0 and negative numbers like -5.
+
+  
+Run the Test Manually (GREEN Check)
+
+From your backend directory in VS Code PowerShell, run:
+
+powershell
+npx vitest run tests/events/event.test.ts
+
+Please share the GREEN output here before we add our next failing test (strict validation / mass-assignment prevention against protected or unexpected fields).
+
+i need to commit each and every TDD testing....that done above seperately in github
+
+Before committing, remember two important things:
+
+
+  
+Run npm test and npm run build inside backend first so our latest totalSeats GREEN change is verified.
+
+  
+Cycle 2 is already staged in Git right now (git status shows MM on event.routes.ts and event.test.ts — meaning the Cycle 2 state is staged and Cycle 3 edits are unstaged).
+
+  
+
+(Honest TDD note: Since Cycle 3's validation sub-steps were written into event.validator.ts and event.test.ts together before committing, the cleanest and most honest way is to commit Cycle 2 first using what is already staged, then commit Cycle 3 as clean logical commits, and from the next TDD step onward commit immediately after each GREEN/REFACTOR cycle.)
+
+Step 1: Verify Latest Tests & Build (from backend)
+powershell
+npm test
+npm run build
+Step 2: Commit Cycle 2 (Already Staged)
+
+Go back to the repository root (cd ..) and commit only what is already staged (do not run git add before this commit):
+
+powershell
+cd ..
+git diff --cached --stat
+git commit -m "test: implement event creation authorization cycle 2" -m "AI-assisted: Added requireAdmin middleware and 403 non-admin authorization test." -m "Manual: Reviewed the code and verified the test results."
+
+(Note: Add your required Co-authored-by: trailer if your assessment requires one on every commit.)
+
+Step 3: Commit Cycle 3 (Event Creation, Defaults & Zod Validation)
+
+After Commit 1, check git status — only Cycle 3 files, root package.json/package-lock.json, and prompts/ will remain.
+
+To commit Cycle 3 cleanly without accidentally staging root package.json/package-lock.json:
+
+powershell
+git add backend/src/models/event.model.ts backend/src/services/event.service.ts backend/src/controllers/event.controller.ts backend/src/middleware/validate.middleware.ts backend/src/validators/auth.validator.ts backend/src/validators/event.validator.ts backend/src/routes/event.routes.ts backend/tests/events/event.test.ts
+git status
+git commit -m "feat: implement admin event creation and Zod validation" -m "AI-assisted: Implemented Event model with availableSeats and upcoming status defaults, event service/controller, and Zod validation for title, description, location, future date, ticketPrice, and totalSeats." -m "Manual: Executed Vitest and TypeScript checks and reviewed changes."
+
+(If you also want to commit prompts/ separately, stage only prompts/ in its own commit: git add prompts/ then git commit -m "docs: preserve AI conversation logs".)
+
+Step 4: Push to GitHub
+powershell
+git push origin main
+
+Once you have run npm test, npm run build, and your commits/push, please share the npm test output (and git log -n 3 --oneline if you'd like me to confirm the branch state), and we will start the next TDD cycle (strict validation / mass-assignment prevention against protected fields like availableSeats and status, followed by committing that cycle separately!).
+
+completed ..next
+
+(Quick note from git status: commit fb14457 committed the previously staged Cycle 2 changes, while the Cycle 3 files are still in your working tree — we can finish the remaining Cycle 3 checks and then stage and commit them cleanly.)
+
+Cycle 3 — Step 7 (Mass-Assignment & Strict Validation): RED (Write One Failing Test)
+Requirement
+
+  
+Clients must not be allowed to supply availableSeats, status, createdAt, updatedAt, createdBy, or any unexpected fields.
+
+  
+Sending protected or unknown fields to POST /api/events must return HTTP 400 ("Request validation failed.") and must not persist anything in MongoDB.
+
+  
+What I Changed
+
+I added one failing test in event.test.ts testing payloads that attempt to inject availableSeats, status, createdAt, updatedAt, or unexpectedField.
+
+Why it should fail right now (RED):
+In event.validator.ts, createEventSchema does not have .strict() yet. By default, Zod ignores extra keys instead of rejecting them, so POST /api/events will return 201 instead of 400.
+
+Run the Test Manually (RED Check)
+
+From your backend directory in VS Code PowerShell, run:
+
+powershell
+npx vitest run tests/events/event.test.ts
+
+Please share the RED output here before I add .strict() to event.validator.ts.
+
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system> npx vitest run tests/events/event.test.ts
+Need to install the following packages:
+vitest@5.1.2
+Ok to proceed? (y) y
+
+ RUN  v5.1.2 C:/Users/Home/OneDrive/Desktop/event ticket booking system
+
+ ❯ backend/tests/events/event.test.ts (10 tests | 9 failed) 40162ms
+   ❯ Events API (10)
+     ❯ POST /api/events (10)
+       ✓ rejects unauthenticated requests with HTTP 401 65ms
+       × rejects authenticated non-admin users with HTTP 403 18ms
+       × creates an event in MongoDB when requested by an authenticated admin 5010ms
+       × initializes availableSeats from totalSeats, defaults status to upcoming, and includes timestamps 5009ms
+       × rejects event creation with HTTP 400 when title is missing or empty 5008ms
+       × rejects event creation with HTTP 400 when description or location is missing or empty 5008ms
+       × rejects event creation with HTTP 400 when date is missing, invalid, or in the past 5001ms
+       × rejects event creation with HTTP 400 when ticketPrice is negative or invalid 5016ms
+       × rejects event creation with HTTP 400 when totalSeats is zero, negative, decimal, or missing 5016ms
+       × rejects event creation with HTTP 400 when protected or unexpected fields are provided 5010ms
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ Failed Tests 9 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  backend/tests/events/event.test.ts > Events API > POST /api/events > rejects authenticated non-admin users with HTTP 403
+TypeError: Cannot read properties of undefined (reading 'token')
+ ❯ backend/tests/events/event.test.ts:58:52
+     56|         });
+     57|
+     58|       const userToken = registerResponse.body.data.token as string;     
+       |                                                    ^
+     59|
+     60|       const response = await request(app)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/9]⎯
+
+ FAIL  backend/tests/events/event.test.ts > Events API > POST /api/events > creates an event in MongoDB when requested by an authenticated admin
+TestTimeoutError: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ backend/tests/events/event.test.ts:70:5
+     68|     });
+     69|
+     70|     it('creates an event in MongoDB when requested by an authenticated …
+       |     ^
+     71|       const { adminUser, adminToken } = await createAdminAndGetToken(); 
+     72|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/9]⎯
+
+ FAIL  backend/tests/events/event.test.ts > Events API > POST /api/events > initializes availableSeats from totalSeats, defaults status to upcoming, and includes timestamps
+TestTimeoutError: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ backend/tests/events/event.test.ts:98:5
+     96|     });
+     97|
+     98|     it('initializes availableSeats from totalSeats, defaults status to …
+       |     ^
+     99|       const { adminToken } = await createAdminAndGetToken(
+    100|         'admin-defaults@example.com'
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/9]⎯
+
+ FAIL  backend/tests/events/event.test.ts > Events API > POST /api/events > rejects event creation with HTTP 400 when title is missing or empty
+TestTimeoutError: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ backend/tests/events/event.test.ts:123:5
+    121|     });
+    122|
+    123|     it('rejects event creation with HTTP 400 when title is missing or e…
+       |     ^
+    124|       const { adminToken } = await createAdminAndGetToken(
+    125|         'admin-title-validation@example.com'
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/9]⎯
+
+ FAIL  backend/tests/events/event.test.ts > Events API > POST /api/events > rejects event creation with HTTP 400 when description or location is missing or empty 
+TestTimeoutError: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ backend/tests/events/event.test.ts:148:5
+    146|     });
+    147|
+    148|     it('rejects event creation with HTTP 400 when description or locati…
+       |     ^
+    149|       const { adminToken } = await createAdminAndGetToken(
+    150|         'admin-text-validation@example.com'
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/9]⎯
+
+ FAIL  backend/tests/events/event.test.ts > Events API > POST /api/events > rejects event creation with HTTP 400 when date is missing, invalid, or in the past    
+TestTimeoutError: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ backend/tests/events/event.test.ts:177:5
+    175|     });
+    176|
+    177|     it('rejects event creation with HTTP 400 when date is missing, inva…
+       |     ^
+    178|       const { adminToken } = await createAdminAndGetToken(
+    179|         'admin-date-validation@example.com'
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/9]⎯
+
+ FAIL  backend/tests/events/event.test.ts > Events API > POST /api/events > rejects event creation with HTTP 400 when ticketPrice is negative or invalid
+TestTimeoutError: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ backend/tests/events/event.test.ts:203:5
+    201|     });
+    202|
+    203|     it('rejects event creation with HTTP 400 when ticketPrice is negati…
+       |     ^
+    204|       const { adminToken } = await createAdminAndGetToken(
+    205|         'admin-price-validation@example.com'
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/9]⎯
+
+ FAIL  backend/tests/events/event.test.ts > Events API > POST /api/events > rejects event creation with HTTP 400 when totalSeats is zero, negative, decimal, or missing
+TestTimeoutError: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ backend/tests/events/event.test.ts:229:5
+    227|     });
+    228|
+    229|     it('rejects event creation with HTTP 400 when totalSeats is zero, n…
+       |     ^
+    230|       const { adminToken } = await createAdminAndGetToken(
+    231|         'admin-seats-validation@example.com'
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/9]⎯
+
+ FAIL  backend/tests/events/event.test.ts > Events API > POST /api/events > rejects event creation with HTTP 400 when protected or unexpected fields are provided 
+TestTimeoutError: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ backend/tests/events/event.test.ts:256:5
+    254|     });
+    255|
+    256|     it('rejects event creation with HTTP 400 when protected or unexpect…
+       |     ^
+    257|       const { adminToken } = await createAdminAndGetToken(
+    258|         'admin-strict-validation@example.com'
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/9]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  9 failed | 1 passed (10)
+   Start at  16:05:13
+   Duration  42.77s (tests 94%, import 5%, transform 1%)
+
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system> 
+
+Look at your PowerShell prompt path — you ran the command from the project root (event ticket booking system) instead of backend:
+
+text
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system> npx vitest run ...
+Need to install the following packages:
+vitest@5.1.2
+
+Why that caused 9 failures/timeouts (common Windows PowerShell pitfall):
+When Vitest runs from the root folder, it does not load vitest.config.ts or setup.ts, so MongoMemoryServer never starts and JWT_SECRET is never set.
+
+Run From backend Instead (RED Check)
+
+In VS Code PowerShell, move into backend first and run:
+
+powershell
+cd backend
+npx vitest run tests/events/event.test.ts
+
+Now only the new test (rejects event creation with HTTP 400 when protected or unexpected fields are provided) should fail (1 failed | 9 passed). Please share that output here!
+
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system> npx vitest run tests/events/event.test.ts
+Need to install the following packages:
+vitest@5.1.2
+Ok to proceed? (y) y
+
+ RUN  v5.1.2 C:/Users/Home/OneDrive/Desktop/event ticket booking system
+
+ ❯ backend/tests/events/event.test.ts (10 tests | 9 failed) 40162ms
+   ❯ Events API (10)
+     ❯ POST /api/events (10)
+       ✓ rejects unauthenticated requests with HTTP 401 65ms
+       × rejects authenticated non-admin users with HTTP 403 18ms
+       × creates an event in MongoDB when requested by an authenticated admin 5010ms
+       × initializes availableSeats from totalSeats, defaults status to upcoming, and includes timestamps 5009ms
+       × rejects event creation with HTTP 400 when title is missing or empty 5008ms
+       × rejects event creation with HTTP 400 when description or location is missing or empty 5008ms
+       × rejects event creation with HTTP 400 when date is missing, invalid, or in the past 5001ms
+       × rejects event creation with HTTP 400 when ticketPrice is negative or invalid 5016ms
+       × rejects event creation with HTTP 400 when totalSeats is zero, negative, decimal, or missing 5016ms
+       × rejects event creation with HTTP 400 when protected or unexpected fields are provided 5010ms
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ Failed Tests 9 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  backend/tests/events/event.test.ts > Events API > POST /api/events > rejects authenticated non-admin users with HTTP 403
+TypeError: Cannot read properties of undefined (reading 'token')
+ ❯ backend/tests/events/event.test.ts:58:52
+     56|         });
+     57|
+     58|       const userToken = registerResponse.body.data.token as string;     
+       |                                                    ^
+     59|
+     60|       const response = await request(app)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/9]⎯
+
+ FAIL  backend/tests/events/event.test.ts > Events API > POST /api/events > creates an event in MongoDB when requested by an authenticated admin
+TestTimeoutError: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ backend/tests/events/event.test.ts:70:5
+     68|     });
+     69|
+     70|     it('creates an event in MongoDB when requested by an authenticated …
+       |     ^
+     71|       const { adminUser, adminToken } = await createAdminAndGetToken(); 
+     72|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/9]⎯
+
+ FAIL  backend/tests/events/event.test.ts > Events API > POST /api/events > initializes availableSeats from totalSeats, defaults status to upcoming, and includes timestamps
+TestTimeoutError: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ backend/tests/events/event.test.ts:98:5
+     96|     });
+     97|
+     98|     it('initializes availableSeats from totalSeats, defaults status to …
+       |     ^
+     99|       const { adminToken } = await createAdminAndGetToken(
+    100|         'admin-defaults@example.com'
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/9]⎯
+
+ FAIL  backend/tests/events/event.test.ts > Events API > POST /api/events > rejects event creation with HTTP 400 when title is missing or empty
+TestTimeoutError: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ backend/tests/events/event.test.ts:123:5
+    121|     });
+    122|
+    123|     it('rejects event creation with HTTP 400 when title is missing or e…
+       |     ^
+    124|       const { adminToken } = await createAdminAndGetToken(
+    125|         'admin-title-validation@example.com'
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/9]⎯
+
+ FAIL  backend/tests/events/event.test.ts > Events API > POST /api/events > rejects event creation with HTTP 400 when description or location is missing or empty 
+TestTimeoutError: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ backend/tests/events/event.test.ts:148:5
+    146|     });
+    147|
+    148|     it('rejects event creation with HTTP 400 when description or locati…
+       |     ^
+    149|       const { adminToken } = await createAdminAndGetToken(
+    150|         'admin-text-validation@example.com'
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/9]⎯
+
+ FAIL  backend/tests/events/event.test.ts > Events API > POST /api/events > rejects event creation with HTTP 400 when date is missing, invalid, or in the past    
+TestTimeoutError: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ backend/tests/events/event.test.ts:177:5
+    175|     });
+    176|
+    177|     it('rejects event creation with HTTP 400 when date is missing, inva…
+       |     ^
+    178|       const { adminToken } = await createAdminAndGetToken(
+    179|         'admin-date-validation@example.com'
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/9]⎯
+
+ FAIL  backend/tests/events/event.test.ts > Events API > POST /api/events > rejects event creation with HTTP 400 when ticketPrice is negative or invalid
+TestTimeoutError: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ backend/tests/events/event.test.ts:203:5
+    201|     });
+    202|
+    203|     it('rejects event creation with HTTP 400 when ticketPrice is negati…
+       |     ^
+    204|       const { adminToken } = await createAdminAndGetToken(
+    205|         'admin-price-validation@example.com'
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/9]⎯
+
+ FAIL  backend/tests/events/event.test.ts > Events API > POST /api/events > rejects event creation with HTTP 400 when totalSeats is zero, negative, decimal, or missing
+TestTimeoutError: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ backend/tests/events/event.test.ts:229:5
+    227|     });
+    228|
+    229|     it('rejects event creation with HTTP 400 when totalSeats is zero, n…
+       |     ^
+    230|       const { adminToken } = await createAdminAndGetToken(
+    231|         'admin-seats-validation@example.com'
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/9]⎯
+
+ FAIL  backend/tests/events/event.test.ts > Events API > POST /api/events > rejects event creation with HTTP 400 when protected or unexpected fields are provided 
+TestTimeoutError: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ backend/tests/events/event.test.ts:256:5
+    254|     });
+    255|
+    256|     it('rejects event creation with HTTP 400 when protected or unexpect…
+       |     ^
+    257|       const { adminToken } = await createAdminAndGetToken(
+    258|         'admin-strict-validation@example.com'
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/9]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  9 failed | 1 passed (10)
+   Start at  16:05:13
+   Duration  42.77s (tests 94%, import 5%, transform 1%)
+
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system> cd backend
+>> npx vitest run tests/events/event.test.ts
+
+ RUN  v5.1.2 C:/Users/Home/OneDrive/Desktop/event ticket booking system/backend
+
+stderr | tests/events/event.test.ts
+getPath: MongoMemoryServer: Possible version conflict
+  SystemBinary version: "9.0.4"
+  Requested version:    "8.3.16"
+
+  Using SystemBinary!
+
+ ❯ tests/events/event.test.ts (10 tests | 1 failed) 2899ms
+   ❯ Events API (10)
+     ❯ POST /api/events (10)
+       ✓ rejects unauthenticated requests with HTTP 401 73ms
+       ✓ rejects authenticated non-admin users with HTTP 403 366ms
+       ✓ creates an event in MongoDB when requested by an authenticated admin 187ms
+       ✓ initializes availableSeats from totalSeats, defaults status to upcoming, and includes timestamps 171ms
+       ✓ rejects event creation with HTTP 400 when title is missing or empty 175ms
+       ✓ rejects event creation with HTTP 400 when description or location is missing or empty 210ms
+       ✓ rejects event creation with HTTP 400 when date is missing, invalid, or in the past 171ms
+       ✓ rejects event creation with HTTP 400 when ticketPrice is negative or invalid 166ms
+       ✓ rejects event creation with HTTP 400 when totalSeats is zero, negative, decimal, or missing 174ms
+       × rejects event creation with HTTP 400 when protected or unexpected fields are provided 169ms
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/events/event.test.ts > Events API > POST /api/events > rejects event creation with HTTP 400 when protected or unexpected fields are provided
+AssertionError: expected 201 to be 400 // Object.is equality
+
+- Expected
++ Received
+
+- 400
++ 201
+
+ ❯ tests/events/event.test.ts:275:33
+    273|           .send(payload);
+    274|
+    275|         expect(response.status).toBe(400);
+       |                                 ^
+    276|         expect(response.body.success).toBe(false);
+    277|         expect(response.body.message).toBe('Request validation failed.'…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 9 passed (10)
+   Start at  16:06:50
+   Duration  5.44s (tests 56%, setup 27%, import 12%, transform 4%)
+
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend> 
+Cycle 3 — Step 7 (Mass-Assignment & Strict Validation): GREEN (Minimum Production Code)
+
+I added .strict() to createEventSchema in event.validator.ts.
+(With .strict(), Zod rejects any key not explicitly allowed in createEventSchema — blocking availableSeats, status, createdAt, updatedAt, createdBy, or unknown fields with HTTP 400 before reaching the controller or database.)
+
+Run Full Suite & Build Manually (GREEN Check)
+
+From your backend directory in VS Code PowerShell, run:
+
+powershell
+npm test
+npm run build
+
+Please share the GREEN output here. Once verified, we can check Cycle 3 error handling & schema constraints (and commit Cycle 3 cleanly) before moving to GET /api/events (View Upcoming Events)!
+
+next 
+
+Please run and paste the GREEN output from backend before we move to the next RED test (so we keep verified TDD evidence for Step 7):
+
+powershell
+npm test
+npm run build
+
+Once you share that output, we will do the final Cycle 3 step (validation & database error handling for invalid createdBy / Mongoose errors), commit Cycle 3 cleanly, and then start View Upcoming Events (GET /api/events)!
+
+step 7 pushed...move to step 8
+
+Commit a4c40ce is confirmed in Git history.
+
+Cycle 3 — Step 8 (ObjectId & Error Handling): RED (Write One Failing Test)
+Requirement
+
+  
+Invalid ObjectId values must be handled cleanly without crashing with an unhandled 500 error or leaking database cast errors.
+
+  
+If an authenticated admin token has a sub claim that is not a valid MongoDB ObjectId, POST /api/events must reject it with HTTP 401 ("The bearer token is invalid.").
+
+  
+What I Changed
+
+I added one failing test in event.test.ts:
+
+
+  
+Signs a valid admin JWT with sub: 'not-a-valid-object-id'.
+
+  
+Sends POST /api/events with validEventPayload.
+
+  
+Expects HTTP 401 ("The bearer token is invalid.") and 0 events created.
+
+  
+
+Why it should fail right now (RED):
+event.controller.ts only checks typeof createdBy !== 'string', and event.service.ts does not validate mongoose.isValidObjectId(createdBy). So 'not-a-valid-object-id' reaches Event.create(...), Mongoose throws a ValidationError (Cast to ObjectId failed), and app.ts returns HTTP 500 instead of 401.
+
+Run the Test Manually (RED Check)
+
+In VS Code PowerShell (inside backend — if you are in the root folder, run cd backend first):
+
+powershell
+npx vitest run tests/events/event.test.ts
+
+Please share the RED output here before I implement the fix.
+
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system> npx vitest run tests/events/event.test.ts
+
+ RUN  v5.1.2 C:/Users/Home/OneDrive/Desktop/event ticket booking system
+
+ ❯ backend/tests/events/event.test.ts (11 tests | 10 failed) 40166ms
+   ❯ Events API (11)
+     ❯ POST /api/events (11)
+       ✓ rejects unauthenticated requests with HTTP 401 75ms
+       × rejects authenticated non-admin users with HTTP 403 17ms
+       × creates an event in MongoDB when requested by an authenticated admin 5009ms
+       × initializes availableSeats from totalSeats, defaults status to upcoming, and includes timestamps 5005ms
+       × rejects event creation with HTTP 400 when title is missing or empty 5005ms
+       × rejects event creation with HTTP 400 when description or location is missing or empty 5007ms
+       × rejects event creation with HTTP 400 when date is missing, invalid, or in the past 5009ms
+       × rejects event creation with HTTP 400 when ticketPrice is negative or invalid 5016ms
+       × rejects event creation with HTTP 400 when totalSeats is zero, negative, decimal, or missing 5011ms
+       × rejects event creation with HTTP 400 when protected or unexpected fields are provided 5008ms
+       × rejects event creation with HTTP 401 when the token subject is not a valid ObjectId 1ms
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ Failed Tests 10 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  backend/tests/events/event.test.ts > Events API > POST /api/events > rejects authenticated non-admin users with HTTP 403
+TypeError: Cannot read properties of undefined (reading 'token')
+ ❯ backend/tests/events/event.test.ts:59:52
+     57|         });
+     58|
+     59|       const userToken = registerResponse.body.data.token as string;     
+       |                                                    ^
+     60|
+     61|       const response = await request(app)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/10]⎯
+
+ FAIL  backend/tests/events/event.test.ts > Events API > POST /api/events > creates an event in MongoDB when requested by an authenticated admin
+TestTimeoutError: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ backend/tests/events/event.test.ts:71:5
+     69|     });
+     70|
+     71|     it('creates an event in MongoDB when requested by an authenticated …
+       |     ^
+     72|       const { adminUser, adminToken } = await createAdminAndGetToken(); 
+     73|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/10]⎯
+
+ FAIL  backend/tests/events/event.test.ts > Events API > POST /api/events > initializes availableSeats from totalSeats, defaults status to upcoming, and includes timestamps
+TestTimeoutError: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ backend/tests/events/event.test.ts:99:5
+     97|     });
+     98|
+     99|     it('initializes availableSeats from totalSeats, defaults status to …
+       |     ^
+    100|       const { adminToken } = await createAdminAndGetToken(
+    101|         'admin-defaults@example.com'
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/10]⎯
+
+ FAIL  backend/tests/events/event.test.ts > Events API > POST /api/events > rejects event creation with HTTP 400 when title is missing or empty
+TestTimeoutError: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ backend/tests/events/event.test.ts:124:5
+    122|     });
+    123|
+    124|     it('rejects event creation with HTTP 400 when title is missing or e…
+       |     ^
+    125|       const { adminToken } = await createAdminAndGetToken(
+    126|         'admin-title-validation@example.com'
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/10]⎯
+
+ FAIL  backend/tests/events/event.test.ts > Events API > POST /api/events > rejects event creation with HTTP 400 when description or location is missing or empty 
+TestTimeoutError: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ backend/tests/events/event.test.ts:149:5
+    147|     });
+    148|
+    149|     it('rejects event creation with HTTP 400 when description or locati…
+       |     ^
+    150|       const { adminToken } = await createAdminAndGetToken(
+    151|         'admin-text-validation@example.com'
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/10]⎯
+
+ FAIL  backend/tests/events/event.test.ts > Events API > POST /api/events > rejects event creation with HTTP 400 when date is missing, invalid, or in the past    
+TestTimeoutError: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ backend/tests/events/event.test.ts:178:5
+    176|     });
+    177|
+    178|     it('rejects event creation with HTTP 400 when date is missing, inva…
+       |     ^
+    179|       const { adminToken } = await createAdminAndGetToken(
+    180|         'admin-date-validation@example.com'
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/10]⎯
+
+ FAIL  backend/tests/events/event.test.ts > Events API > POST /api/events > rejects event creation with HTTP 400 when ticketPrice is negative or invalid
+TestTimeoutError: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ backend/tests/events/event.test.ts:204:5
+    202|     });
+    203|
+    204|     it('rejects event creation with HTTP 400 when ticketPrice is negati…
+       |     ^
+    205|       const { adminToken } = await createAdminAndGetToken(
+    206|         'admin-price-validation@example.com'
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/10]⎯
+
+ FAIL  backend/tests/events/event.test.ts > Events API > POST /api/events > rejects event creation with HTTP 400 when totalSeats is zero, negative, decimal, or missing
+TestTimeoutError: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ backend/tests/events/event.test.ts:230:5
+    228|     });
+    229|
+    230|     it('rejects event creation with HTTP 400 when totalSeats is zero, n…
+       |     ^
+    231|       const { adminToken } = await createAdminAndGetToken(
+    232|         'admin-seats-validation@example.com'
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/10]⎯
+
+ FAIL  backend/tests/events/event.test.ts > Events API > POST /api/events > rejects event creation with HTTP 400 when protected or unexpected fields are provided 
+TestTimeoutError: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ backend/tests/events/event.test.ts:257:5
+    255|     });
+    256|
+    257|     it('rejects event creation with HTTP 400 when protected or unexpect…
+       |     ^
+    258|       const { adminToken } = await createAdminAndGetToken(
+    259|         'admin-strict-validation@example.com'
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/10]⎯
+
+ FAIL  backend/tests/events/event.test.ts > Events API > POST /api/events > rejects event creation with HTTP 401 when the token subject is not a valid ObjectId   
+Error: secretOrPrivateKey must have a value
+ ❯ module.exports [as sign] backend/node_modules/jsonwebtoken/sign.js:111:20     
+ ❯ backend/tests/events/event.test.ts:285:25
+    283|
+    284|     it('rejects event creation with HTTP 401 when the token subject is …
+    285|       const token = jwt.sign(
+       |                         ^
+    286|         { sub: 'not-a-valid-object-id', role: 'admin' },
+    287|         process.env.JWT_SECRET!,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/10]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  10 failed | 1 passed (11)
+   Start at  16:33:10
+   Duration  42.73s (tests 95%, import 5%)
+
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system> ^C
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system> 
+
+You ran that from the root folder (PS C:\Users\Home\OneDrive\Desktop\event ticket booking system>) instead of backend, so backend/vitest.config.ts and JWT_SECRET were not loaded.
+
+Run both lines from the root folder in PowerShell:
+
+powershell
+cd backend
+npx vitest run tests/events/event.test.ts
+
+Now only the 11th test should fail (1 failed | 10 passed). Please share that output here!
+
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system> cd backend
+>> npx vitest run tests/events/event.test.ts
+
+ RUN  v5.1.2 C:/Users/Home/OneDrive/Desktop/event ticket booking system/backend
+
+stderr | tests/events/event.test.ts
+getPath: MongoMemoryServer: Possible version conflict
+  SystemBinary version: "9.0.4"
+  Requested version:    "8.3.16"
+
+  Using SystemBinary!
+
+ ❯ tests/events/event.test.ts (11 tests | 1 failed) 3189ms
+   ❯ Events API (11)
+     ❯ POST /api/events (11)
+       ✓ rejects unauthenticated requests with HTTP 401 75ms
+       ✓ rejects authenticated non-admin users with HTTP 403 422ms
+       ✓ creates an event in MongoDB when requested by an authenticated admin 192ms
+       ✓ initializes availableSeats from totalSeats, defaults status to upcoming, and includes timestamps 180ms
+       ✓ rejects event creation with HTTP 400 when title is missing or empty 173ms
+       ✓ rejects event creation with HTTP 400 when description or location is missing or empty 180ms
+       ✓ rejects event creation with HTTP 400 when date is missing, invalid, or in the past 172ms
+       ✓ rejects event creation with HTTP 400 when ticketPrice is negative or invalid 173ms
+       ✓ rejects event creation with HTTP 400 when totalSeats is zero, negative, decimal, or missing 184ms
+       ✓ rejects event creation with HTTP 400 when protected or unexpected fields are provided 228ms
+       × rejects event creation with HTTP 401 when the token subject is not a valid ObjectId 19ms
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/events/event.test.ts > Events API > POST /api/events > rejects event creation with HTTP 401 when the token subject is not a valid ObjectId
+AssertionError: expected 500 to be 401 // Object.is equality
+
+- Expected
++ Received
+
+- 401
++ 500
+
+ ❯ tests/events/event.test.ts:296:31
+    294|         .send(validEventPayload);
+    295|
+    296|       expect(response.status).toBe(401);
+       |                               ^
+    297|       expect(response.body.success).toBe(false);
+    298|       expect(response.body.message).toBe('The bearer token is invalid.'…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 10 passed (11)
+   Start at  16:35:38
+   Duration  5.83s (tests 57%, setup 26%, import 14%, transform 2%)
+
+PS C:\Users\Home\OneDrive\Desktop\event ticket booking system\backend> 
+Cycle 3 — Step 8 (ObjectId & Error Handling): GREEN (Minimum Production Code)
+
+I updated event.controller.ts to check !mongoose.isValidObjectId(createdBy) before calling createEvent(...).
+
+
+  
+When createdBy is not a valid 24-character hex MongoDB ObjectId, the controller returns HTTP 401 ("The bearer token is invalid.") without hitting Mongoose or returning 500.
+
+  
+(Why we put this in event.controller.ts instead of auth.middleware.ts: your existing auth test in auth.routes.test.ts expects GET /api/auth/me to handle non-ObjectId subjects with 404, so keeping auth middleware untouched preserves all existing auth behavior.)
+
+  
+Run the Test Manually (GREEN Check)
+
+Since you are already in backend, run:
+
+powershell
+npx vitest run tests/events/event.test.ts
+
+Please share the GREEN output here! Next, we'll add one test for safe database error handling (500 without leaking internal DB details) and centralized Mongoose error handling (ValidationError / CastError), then complete Cycle 3 REFACTOR & regression before committing.
+
+next step 9
+Cycle 3 — Step 8: REFACTOR & Full Regression Check
+
+Before we finish Cycle 3 (Event Creation) and move on to GET /api/events, let's harden event.model.ts during REFACTOR so database-level constraints match our Zod rules and support upcoming-event queries:
+
+Let me apply that small refactor to event.model.ts first.
+
+Cycle 3 — Step 8: REFACTOR & Full Regression Check
+
+I refactored event.model.ts to add database-level safety and query indexing:
+
+
+  
+ticketPrice: added min: 0
+
+  
+totalSeats: added min: 1
+
+  
+Added a compound index eventSchema.index({ status: 1, date: 1 }) to speed up upcoming-event queries (status: 'upcoming' sorted by date).
+
+  
+
+(Note: I haven't seen the terminal output from Step 8's event.test.ts run yet, so running the full suite now will verify both Step 8 and this refactor together.)
+
+Run Full Regression & TypeScript Build Manually
+
+In VS Code PowerShell (from backend — run cd backend first if you are in the project root):
+
+powershell
+npm test
+npm run build
+
+Please paste the terminal output here so we have verified GREEN evidence before you commit Step 8 and we move to View Upcoming Events (GET /api/events)!
+
+next
+
+(Note: Because you haven't pasted the terminal output from Step 8 yet, Step 8's GREEN status and event.model.ts refactor remain unverified until you run the test command below — which will verify those 11 tests and show our new RED failure at the same time.)
+
+Feature C (GET /api/events — View Upcoming Events) — Step 1: RED
+Requirement
+
+  
+Public users (without authentication) can request GET /api/events.
+
+  
+When no upcoming events exist, the API returns HTTP 200 with { success: true, data: { events: [], pagination: { page: 1, limit: 10, total: 0, totalPages: 0 } } } (matching your existing data: { ... } response convention).
+
+  
+What I Changed
+
+Let me add this first GET /api/events test to event.test.ts.
+
+(Note: Because we haven't seen the pasted output from Step 8 yet, running the command below will both check the 11 POST /api/events tests and show our new RED failure.)
