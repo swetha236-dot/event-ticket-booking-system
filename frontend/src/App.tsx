@@ -62,7 +62,7 @@ function App() {
             element={<TicketBookingPage />}
           />
         </Route>
-        <Route element={<AppLayout />}>
+        <Route element={<AppLayout theme="dark" />}>
           <Route path="/my-bookings" element={<MyBookingsPage />} />
         </Route>
         <Route element={<AdminRoute />}>
