@@ -14,6 +14,7 @@ export type EventSort =
   | 'newest'
   | 'price-low-high'
   | 'price-high-low'
+  | 'popularity'
 
 export interface EventDiscoveryFilters {
   query: string
@@ -23,6 +24,8 @@ export interface EventDiscoveryFilters {
   minimumPrice: string
   maximumPrice: string
   sort: EventSort
+  category?: string
+  city?: string
 }
 
 const startOfDay = (date: Date): Date =>
@@ -98,17 +101,31 @@ export function filterAndSortEvents(
   const location = filters.location.trim().toLocaleLowerCase()
   const minimumPrice = filters.minimumPrice === '' ? null : Number(filters.minimumPrice)
   const maximumPrice = filters.maximumPrice === '' ? null : Number(filters.maximumPrice)
+  const category = filters.category?.trim().toLocaleLowerCase() ?? ''
+  const city = filters.city?.trim().toLocaleLowerCase() ?? ''
 
   return events
     .filter((event) => {
       const eventDate = new Date(event.date)
       const textMatches =
         !query ||
-        [event.title, event.description, event.location].some((value) =>
+        [
+          event.title,
+          event.description,
+          event.location,
+          event.city ?? '',
+          event.category ?? '',
+        ].some((value) =>
           value.toLocaleLowerCase().includes(query),
         )
       const locationMatches =
         !location || event.location.toLocaleLowerCase().includes(location)
+      const categoryMatches =
+        !category || event.category?.toLocaleLowerCase() === category
+      const cityMatches =
+        !city ||
+        event.city?.toLocaleLowerCase().includes(city) ||
+        event.location.toLocaleLowerCase().includes(city)
       const minimumMatches =
         minimumPrice === null || event.ticketPrice >= minimumPrice
       const maximumMatches =
@@ -117,6 +134,8 @@ export function filterAndSortEvents(
       return (
         textMatches &&
         locationMatches &&
+        categoryMatches &&
+        cityMatches &&
         minimumMatches &&
         maximumMatches &&
         isInDateFilter(eventDate, filters.date, filters.customDate, now)
@@ -131,6 +150,9 @@ export function filterAndSortEvents(
       }
       if (filters.sort === 'price-high-low') {
         return right.ticketPrice - left.ticketPrice
+      }
+      if (filters.sort === 'popularity') {
+        return (right.bookingCount ?? 0) - (left.bookingCount ?? 0)
       }
       return Date.parse(left.date) - Date.parse(right.date)
     })

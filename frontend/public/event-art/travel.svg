@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" role="img">
+  <defs><linearGradient id="b" x2="1" y2="1"><stop stop-color="#153a55"/><stop offset=".5" stop-color="#2e8c99"/><stop offset="1" stop-color="#e0b36e"/></linearGradient></defs>
+  <path fill="url(#b)" d="M0 0h1200v675H0z"/><path d="m0 480 220-190 190 135 190-235 220 225 180-160 200 140v280H0Z" fill="#193d4a" opacity=".7"/><path d="M600 150c-90 0-155 68-155 150 0 102 155 255 155 255s155-153 155-255c0-82-65-150-155-150Z" fill="#f6e5bb"/><circle cx="600" cy="300" r="58" fill="#d57754"/><path d="M0 535q220-60 420 0t390 0 390 0v140H0Z" fill="#0c333a" opacity=".5"/><text x="76" y="100" fill="#e5f4dd" font-family="Arial,sans-serif" font-size="24" letter-spacing="8">EVENTBOOK ORIGINAL ART</text><text x="76" y="615" fill="#fff" font-family="Arial,sans-serif" font-size="58" font-weight="700">TRAVEL & ADVENTURE</text>
+</svg>

@@ -5,6 +5,8 @@ import { Card } from '../../../components/ui/Card'
 import { FavoritesContext } from '../context/FavoritesContext'
 import { useContext } from 'react'
 import type { PublicEvent } from '../types/event'
+import { EventCategoryIcon } from './EventCategoryIcon'
+import { EventImage } from './EventImage'
 import './EventCard.css'
 
 interface EventCardProps {
@@ -71,29 +73,15 @@ function SeatsIcon() {
   )
 }
 
-function EventVisual() {
+function EventVisual({ event }: { event: PublicEvent }) {
   return (
-    <div aria-hidden="true" className="event-card__visual">
-      <span className="event-card__visual-label">EVENTBOOK</span>
-      <span className="event-card__visual-orbit event-card__visual-orbit--one" />
-      <span className="event-card__visual-orbit event-card__visual-orbit--two" />
-      <svg className="event-card__ticket" fill="none" viewBox="0 0 72 72">
-        <path
-          d="M15 25.5A6.5 6.5 0 0 0 21.5 19h29a6.5 6.5 0 0 0 0 13v8a6.5 6.5 0 0 0 0 13h-29A6.5 6.5 0 0 0 15 46.5v-8a6.5 6.5 0 0 0 0-13Z"
-          fill="currentColor"
-          fillOpacity=".13"
-          stroke="currentColor"
-          strokeWidth="2"
-        />
-        <path
-          d="M36 25v4m0 5v4m0 5v4"
-          stroke="currentColor"
-          strokeDasharray="1 1"
-          strokeLinecap="round"
-          strokeWidth="2"
-        />
-      </svg>
-    </div>
+    <EventImage
+      alt={event.imageAlt ?? `${event.title} event artwork`}
+      category={event.category}
+      className="event-card__visual"
+      loading="lazy"
+      src={event.coverImage}
+    />
   )
 }
 
@@ -126,7 +114,11 @@ export function EventCard({ event }: EventCardProps) {
   return (
     <Card className="event-card">
       <div className="event-card__visual-wrap">
-        <EventVisual />
+        <EventVisual event={event} />
+        <div className="event-card__category">
+          <EventCategoryIcon category={event.category} />
+          <span>{event.category ?? 'community'}</span>
+        </div>
         <div aria-label={`${event.title} actions`} className="event-card__tools">
           <button
             aria-label={isFavorite ? `Remove ${event.title} from saved events` : `Save ${event.title}`}
@@ -167,7 +159,12 @@ export function EventCard({ event }: EventCardProps) {
           <h2 className="event-card__title" id={`event-title-${event.id}`}>
             {event.title}
           </h2>
-          <Badge tone="neutral">Upcoming</Badge>
+          <div className="event-card__badges">
+            <Badge tone={event.eventType === 'real' ? 'success' : 'neutral'}>
+              {event.eventType === 'real' ? 'Verified real event' : 'Demo event'}
+            </Badge>
+            <Badge tone="neutral">Upcoming</Badge>
+          </div>
         </div>
         <p className="event-card__description">{event.description}</p>
         <p aria-live="polite" className="event-card__local-state">

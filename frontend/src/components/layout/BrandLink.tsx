@@ -10,16 +10,26 @@ export function BrandLink({ label = 'Event Ticket Booking', to }: BrandLinkProps
     <Link aria-label={`${label} home`} className="brand" to={to}>
       <span aria-hidden="true" className="brand__mark">
         <svg fill="none" viewBox="0 0 24 24">
-          <path
-            d="M4 8.25A2.25 2.25 0 0 0 6.25 6h11.5A2.25 2.25 0 0 0 20 8.25v1.5a2.25 2.25 0 0 0 0 4.5v1.5A2.25 2.25 0 0 0 17.75 18h-11.5A2.25 2.25 0 0 0 4 15.75v-1.5a2.25 2.25 0 0 0 0-4.5v-1.5Z"
+          <rect
+            height="14"
+            rx="3"
             stroke="currentColor"
-            strokeLinejoin="round"
+            strokeWidth="1.7"
+            width="18"
+            x="3"
+            y="5"
+          />
+          <path
+            d="M15.5 5v14M12.5 9.25h1.5m-1.5 2.75h1.5m-1.5 2.75h1.5"
+            stroke="currentColor"
+            strokeLinecap="round"
             strokeWidth="1.7"
           />
           <path
-            d="M12 8.25v1.5m0 2.25v1.5m0 2.25v.25"
+            d="m7.6 12 1.3 1.3 2.7-3"
             stroke="currentColor"
             strokeLinecap="round"
+            strokeLinejoin="round"
             strokeWidth="1.7"
           />
         </svg>

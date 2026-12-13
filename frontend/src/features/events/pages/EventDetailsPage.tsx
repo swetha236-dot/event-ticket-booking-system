@@ -6,6 +6,10 @@ import { Badge } from '../../../components/ui/Badge'
 import { getApiErrorMessage } from '../../../lib/apiErrors'
 import { fetchEventById } from '../services/eventApi'
 import { getEventBookingUnavailableReason } from '../utils/eventBookingAvailability'
+import { fetchUpcomingEvents } from '../services/eventApi'
+import { EventCategoryIcon } from '../components/EventCategoryIcon'
+import { EventImage } from '../components/EventImage'
+import { downloadEventIcs } from '../utils/calendar'
 import './EventDetailsPage.css'
 
 const objectIdPattern = /^[a-f\d]{24}$/i
@@ -36,36 +40,6 @@ function BackToEvents() {
       </svg>
       Back to events
     </Link>
-  )
-}
-
-function EventBanner() {
-  return (
-    <div aria-hidden="true" className="event-details__banner">
-      <span className="event-details__banner-grid" />
-      <span className="event-details__banner-orbit event-details__banner-orbit--one" />
-      <span className="event-details__banner-orbit event-details__banner-orbit--two" />
-      <span className="event-details__banner-label">EVENTBOOK EXPERIENCE</span>
-      <svg className="event-details__banner-ticket" fill="none" viewBox="0 0 80 80">
-        <path
-          d="M17 28a7 7 0 0 0 7-7h32a7 7 0 0 0 0 14v10a7 7 0 0 0 0 14H24a7 7 0 0 0-7-7V42a7 7 0 0 0 0-14Z"
-          fill="currentColor"
-          fillOpacity=".13"
-          stroke="currentColor"
-          strokeWidth="2"
-        />
-        <path
-          d="M40 27v5m0 6v5m0 6v5"
-          stroke="currentColor"
-          strokeDasharray="1 1"
-          strokeLinecap="round"
-          strokeWidth="2"
-        />
-      </svg>
-      <span className="event-details__banner-caption">
-        Discover something worth remembering
-      </span>
-    </div>
   )
 }
 
@@ -118,7 +92,14 @@ export function EventDetailsPage() {
     enabled: isValidEventId,
     retry: false,
   })
+  const relatedQuery = useQuery({
+    queryKey: ['events', 'related', eventId],
+    queryFn: () => fetchUpcomingEvents(1),
+    enabled: isValidEventId,
+    retry: false,
+  })
   const [currentTime, setCurrentTime] = useState<number | null>(null)
+  const [shareMessage, setShareMessage] = useState('')
   const eventDateValue = event?.date
 
   useEffect(() => {
@@ -202,14 +183,34 @@ export function EventDetailsPage() {
       <BackToEvents />
       <div className="event-details-layout">
         <article aria-labelledby="event-details-title" className="event-details">
-          <EventBanner />
+          <EventImage
+            alt={event.imageAlt ?? `${event.title} event artwork`}
+            category={event.category}
+            className="event-details__banner"
+            loading="eager"
+            src={event.coverImage}
+          />
           <div className="event-details__body">
             <p className="event-details__eyebrow">EVENT DETAILS</p>
             <div className="event-details__title-row">
               <h1 id="event-details-title">{event.title}</h1>
-              <Badge tone={event.status === 'upcoming' ? 'success' : 'danger'}>
-                {event.status === 'upcoming' ? 'Upcoming' : 'Cancelled'}
-              </Badge>
+              <div className="event-details__badges">
+                <Badge tone={event.eventType === 'real' ? 'success' : 'neutral'}>
+                  {event.eventType === 'real' ? 'Verified real event' : 'Demo event'}
+                </Badge>
+                <Badge tone={event.status === 'upcoming' ? 'success' : 'danger'}>
+                  {event.status === 'upcoming' ? 'Upcoming' : 'Cancelled'}
+                </Badge>
+              </div>
+            </div>
+            <div className="event-details__category">
+              <EventCategoryIcon category={event.category} />
+              <span>{event.category ?? 'community'} event</span>
+              {event.dateStatus && (
+                <Badge tone={event.dateStatus === 'confirmed' ? 'success' : 'neutral'}>
+                  {event.dateStatus === 'confirmed' ? 'Confirmed date' : 'Tentative date'}
+                </Badge>
+              )}
             </div>
             <p className="event-details__description">{event.description}</p>
 
@@ -318,8 +319,95 @@ export function EventDetailsPage() {
               <span aria-hidden="true">→</span>
             </Link>
           )}
+          <button
+            className="ticket-availability__secondary"
+            onClick={() => downloadEventIcs(event)}
+            type="button"
+          >
+            Add to Calendar (.ics)
+          </button>
+          <button
+            className="ticket-availability__secondary"
+            onClick={async () => {
+              const url = window.location.href
+              try {
+                if (navigator.share) {
+                  await navigator.share({ title: event.title, url })
+                  setShareMessage('Event shared.')
+                } else if (navigator.clipboard) {
+                  await navigator.clipboard.writeText(url)
+                  setShareMessage('Event link copied.')
+                } else {
+                  setShareMessage('Sharing is not available in this browser.')
+                }
+              } catch (error) {
+                if (!(error instanceof DOMException && error.name === 'AbortError')) {
+                  setShareMessage('The event link could not be shared.')
+                }
+              }
+            }}
+            type="button"
+          >
+            Share event
+          </button>
+          {shareMessage && (
+            <p className="ticket-availability__share" role="status">
+              {shareMessage}
+            </p>
+          )}
         </aside>
       </div>
+
+      <section aria-labelledby="event-reference-title" className="event-details__reference">
+        <p className="event-details__eyebrow">REFERENCE INFORMATION</p>
+        <h2 id="event-reference-title">
+          {event.eventType === 'real' ? 'Official reference' : 'Demo event notice'}
+        </h2>
+        {event.eventType === 'real' ? (
+          <dl>
+            <div><dt>Source</dt><dd>{event.sourceName ?? 'Verified organiser'}</dd></div>
+            <div><dt>Verified</dt><dd>{event.verifiedAt ? new Date(event.verifiedAt).toLocaleDateString('en-IN') : 'Verification date unavailable'}</dd></div>
+            <div><dt>Date status</dt><dd>{event.dateStatus === 'confirmed' ? 'Confirmed' : 'Tentative'}</dd></div>
+            <div><dt>Reference</dt><dd><a href={event.officialEventUrl ?? event.sourceUrl} rel="noreferrer" target="_blank">{event.officialEventUrl ?? event.sourceUrl}</a></dd></div>
+            {event.organizer && <div><dt>Organiser</dt><dd>{event.organizer}</dd></div>}
+          </dl>
+        ) : (
+          <p>
+            This is a fictional demo event created for EventBook. It has no
+            official organiser, ticket source, or real-world reference.
+          </p>
+        )}
+        {event.imageSource && (
+          <p className="event-details__image-source">
+            Visual source: {event.imageSource}
+          </p>
+        )}
+      </section>
+
+      {relatedQuery.data && (
+        <section aria-labelledby="related-events-title" className="event-details__related">
+          <p className="event-details__eyebrow">YOU MAY ALSO LIKE</p>
+          <h2 id="related-events-title">Related events</h2>
+          <div className="event-details__related-grid">
+            {relatedQuery.data.events
+              .filter((related) =>
+                related.id !== event.id &&
+                (related.category === event.category ||
+                  related.city === event.city)
+              )
+              .slice(0, 3)
+              .map((related) => (
+                <Link key={related.id} to={`/events/${related.id}`}>
+                  <EventCategoryIcon category={related.category} />
+                  <span>
+                    <strong>{related.title}</strong>
+                    <small>{related.city || related.location}</small>
+                  </span>
+                </Link>
+              ))}
+          </div>
+        </section>
+      )}
     </div>
   )
 }

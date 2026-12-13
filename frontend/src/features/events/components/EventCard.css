@@ -32,6 +32,38 @@
   position: relative;
 }
 
+.event-card__category {
+  position: absolute;
+  z-index: 2;
+  bottom: 0.7rem;
+  left: 0.7rem;
+  display: inline-flex;
+  min-height: 2rem;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0 0.65rem;
+  border: 1px solid rgb(255 255 255 / 24%);
+  border-radius: 999px;
+  color: #fff;
+  background: rgb(11 16 32 / 78%);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: capitalize;
+  backdrop-filter: blur(8px);
+}
+
+.event-card__category svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.event-card__badges {
+  display: grid;
+  flex: 0 0 auto;
+  justify-items: end;
+  gap: 0.35rem;
+}
+
 .event-card__tools {
   position: absolute;
   z-index: 2;

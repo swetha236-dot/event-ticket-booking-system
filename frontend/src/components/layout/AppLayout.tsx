@@ -19,6 +19,7 @@ interface AppLayoutProps {
 const customerNavigation: NavigationItem[] = [
   { label: 'Home', to: '/', end: true },
   { label: 'Explore events', to: '/events' },
+  { label: 'Calendar', to: '/events/calendar' },
   { label: 'My Tickets', to: '/my-bookings' },
   { label: 'About', to: '/about' },
   { label: 'Profile', to: '/profile' },

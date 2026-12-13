@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" role="img">
+  <defs><linearGradient id="b" x2="1" y2="1"><stop stop-color="#173448"/><stop offset=".54" stop-color="#396e79"/><stop offset="1" stop-color="#7cab80"/></linearGradient></defs>
+  <path fill="url(#b)" d="M0 0h1200v675H0z"/><path d="M330 200q135-60 270 0v310q-135-60-270 0Zm270 0q135-60 270 0v310q-135-60-270 0Z" fill="#fff0cf"/><path d="M600 200v310m-220-245q80-25 155 0m-155 52q80-25 155 0m140-52q80-25 155 0m-155 52q80-25 155 0" fill="none" stroke="#517776" stroke-width="12" stroke-linecap="round"/><path d="m600 125 80-55" stroke="#f6ca83" stroke-width="10" stroke-linecap="round"/><circle cx="680" cy="70" r="16" fill="#f6ca83"/><text x="76" y="100" fill="#e6f4d7" font-family="Arial,sans-serif" font-size="24" letter-spacing="8">EVENTBOOK ORIGINAL ART</text><text x="76" y="600" fill="#fff" font-family="Arial,sans-serif" font-size="58" font-weight="700">EDUCATION & CAREERS</text>
+</svg>

@@ -8,6 +8,7 @@ import { MyBookingsPage } from './features/bookings/pages/MyBookingsPage'
 import { TicketBookingPage } from './features/bookings/pages/TicketBookingPage'
 import { HomePage } from './features/home/pages/HomePage'
 import { EventsMapPage } from './features/events/pages/EventsMapPage'
+import { EventCalendarPage } from './features/events/pages/EventCalendarPage'
 import { CustomerDashboardPage } from './features/customer/pages/CustomerDashboardPage'
 import { ProfilePage } from './features/profile/pages/ProfilePage'
 import { NotificationSettingsPage } from './features/profile/pages/NotificationSettingsPage'
@@ -73,6 +74,7 @@ function App() {
         <Route path="/about" element={<AboutPage />} />
         <Route path="/events" element={<EventsRoutePage />} />
         <Route path="/events/map" element={<EventsMapPage />} />
+        <Route path="/events/calendar" element={<EventCalendarPage />} />
         <Route path="/events/:eventId" element={<EventDetailsPage />} />
       </Route>
       <Route element={<ProtectedRoute />}>

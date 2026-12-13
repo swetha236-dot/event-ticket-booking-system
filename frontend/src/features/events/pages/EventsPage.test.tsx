@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
@@ -96,8 +96,8 @@ describe('EventsPage', () => {
     expect(
       await screen.findByRole('heading', { name: 'Upcoming Events' }),
     ).toBeInTheDocument()
-    expect(await screen.findByText('Indie Music Night')).toBeInTheDocument()
-    expect(screen.getByText('North Hall')).toBeInTheDocument()
+    expect((await screen.findAllByText('Indie Music Night')).length).toBeGreaterThan(0)
+    expect(screen.getAllByText('North Hall').length).toBeGreaterThan(0)
     expect(screen.getByText(/84\s*of\s*120\s*seats/)).toBeInTheDocument()
     expect(screen.queryByText('$42')).not.toBeInTheDocument()
     expect(screen.getByText('Page 1 of 1')).toBeInTheDocument()
@@ -155,7 +155,7 @@ describe('EventsPage', () => {
     )
     renderEventsPage('/events?saved=1&q=music')
 
-    await screen.findByText('Indie Music Night')
+    await screen.findAllByText('Indie Music Night')
     await user.click(
       screen.getByRole('button', { name: 'Remove filter Search: music' }),
     )
@@ -180,7 +180,7 @@ describe('EventsPage', () => {
     )
     renderEventsPage('/events?saved=1&q=local')
 
-    await screen.findByText('Indie Music Night')
+    await screen.findAllByText('Indie Music Night')
     await user.click(
     screen.getByRole('button', { name: 'Remove filter Saved events' }),
     )
@@ -200,7 +200,7 @@ describe('EventsPage', () => {
       eventsPage([firstEvent, secondEvent]),
     )
     renderEventsPage()
-    await screen.findByText('Indie Music Night')
+    await screen.findAllByText('Indie Music Night')
 
     await user.type(
       screen.getByRole('searchbox', { name: 'Search events on this page' }),
@@ -208,8 +208,9 @@ describe('EventsPage', () => {
     )
     await user.click(screen.getByRole('button', { name: 'Search' }))
 
-    expect(screen.getByText('Contemporary Dance')).toBeInTheDocument()
-    expect(screen.queryByText('Indie Music Night')).not.toBeInTheDocument()
+    const results = await screen.findByRole('region', { name: 'Explore events' })
+    expect(within(results).getAllByText('Contemporary Dance').length).toBeGreaterThan(0)
+    expect(within(results).queryAllByText('Indie Music Night')).toHaveLength(0)
     expect(fetchUpcomingEvents).toHaveBeenCalledTimes(1)
   })
 
@@ -223,8 +224,9 @@ describe('EventsPage', () => {
     )
     renderEventsPage('/events?saved=1')
 
-    expect(await screen.findByText('Contemporary Dance')).toBeInTheDocument()
-    expect(screen.queryByText('Indie Music Night')).not.toBeInTheDocument()
+    const results = await screen.findByRole('region', { name: 'Explore events' })
+    expect((await within(results).findAllByText('Contemporary Dance')).length).toBeGreaterThan(0)
+    expect(within(results).queryAllByText('Indie Music Night')).toHaveLength(0)
     expect(
       screen.getByRole('checkbox', { name: /Saved events/ }),
     ).toBeChecked()
@@ -255,7 +257,7 @@ describe('EventsPage', () => {
     )
     renderEventsPage()
 
-    await screen.findByText('Indie Music Night')
+    await screen.findAllByText('Indie Music Night')
     expect(
       screen.getAllByRole('button', { name: 'Previous events page' })[0],
     ).toBeDisabled()
@@ -263,7 +265,7 @@ describe('EventsPage', () => {
     await user.click(
       screen.getAllByRole('button', { name: 'Next events page' })[0],
     )
-    expect(await screen.findByText('Contemporary Dance')).toBeInTheDocument()
+    expect((await screen.findAllByText('Contemporary Dance')).length).toBeGreaterThan(0)
     expect(fetchUpcomingEvents).toHaveBeenLastCalledWith(2)
     expect(
       screen.getAllByRole('button', { name: 'Next events page' })[0],

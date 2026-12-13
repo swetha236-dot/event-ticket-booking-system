@@ -23,6 +23,8 @@ const initialFilters = (
   minimumPrice: '',
   maximumPrice: '',
   sort: 'soonest',
+  category: '',
+  city: '',
 })
 
 export function EventsPage() {
@@ -72,6 +74,8 @@ export function EventsPage() {
         }]
       : []),
     ...(filters.location ? [{ key: 'location' as const, label: `Location: ${filters.location}` }] : []),
+    ...(filters.category ? [{ key: 'category' as const, label: `Category: ${filters.category}` }] : []),
+    ...(filters.city ? [{ key: 'city' as const, label: `City: ${filters.city}` }] : []),
     ...(filters.minimumPrice ? [{ key: 'minimumPrice' as const, label: `From ${filters.minimumPrice}` }] : []),
     ...(filters.maximumPrice ? [{ key: 'maximumPrice' as const, label: `Up to ${filters.maximumPrice}` }] : []),
     ...(savedOnly ? [{ key: 'saved' as const, label: 'Saved events' }] : []),
@@ -83,7 +87,7 @@ export function EventsPage() {
     setSearchParams({})
   }
 
-  const removeFilter = (key: 'query' | 'date' | 'location' | 'minimumPrice' | 'maximumPrice' | 'saved') => {
+  const removeFilter = (key: 'query' | 'date' | 'location' | 'category' | 'city' | 'minimumPrice' | 'maximumPrice' | 'saved') => {
     setFilters((current) => ({
       ...current,
       [key]: key === 'date' ? 'any' : '',
@@ -146,6 +150,40 @@ export function EventsPage() {
         page controls to explore more events.
       </p>
 
+      {data && data.events.length > 0 && (
+        <section aria-label="Event discovery highlights" className="events-discovery">
+          <article>
+            <p>FEATURED</p>
+            <h2>Editor’s picks</h2>
+            <div>
+              {data.events.filter((event) => event.featured).slice(0, 3).map((event) => (
+                <Link key={event.id} to={`/events/${event.id}`}>
+                  <span>{event.category}</span>
+                  <strong>{event.title}</strong>
+                  <small>{event.city || event.location}</small>
+                </Link>
+              ))}
+            </div>
+          </article>
+          <article>
+            <p>TRENDING</p>
+            <h2>Popular around India</h2>
+            <div>
+              {[...data.events]
+                .sort((left, right) => (right.bookingCount ?? 0) - (left.bookingCount ?? 0))
+                .slice(0, 3)
+                .map((event) => (
+                  <Link key={event.id} to={`/events/${event.id}`}>
+                    <span>{event.category}</span>
+                    <strong>{event.title}</strong>
+                    <small>{event.availableSeats} seats available</small>
+                  </Link>
+                ))}
+            </div>
+          </article>
+        </section>
+      )}
+
       <section aria-labelledby="events-results-title" className="events-results">
         <div className="events-results__heading">
           <div>
@@ -173,6 +211,7 @@ export function EventsPage() {
                 <option value="newest">Recently added</option>
                 <option value="price-low-high">Price: low to high</option>
                 <option value="price-high-low">Price: high to low</option>
+                <option value="popularity">Popularity</option>
               </select>
             </label>
             <div aria-label="Event display mode" className="events-view-toggle" role="group">
@@ -193,6 +232,9 @@ export function EventsPage() {
             </div>
             <Link className="events-map-link" to="/events/map">
               Explore locations
+            </Link>
+            <Link className="events-map-link" to="/events/calendar">
+              Event calendar
             </Link>
           </div>
         </div>
@@ -261,6 +303,39 @@ export function EventsPage() {
               placeholder="Any venue"
               type="search"
               value={filters.location}
+            />
+          </label>
+          <label>
+            <span>Category</span>
+            <select
+              aria-label="Filter by category"
+              onChange={(event) =>
+                setFilters((current) => ({
+                  ...current,
+                  category: event.target.value,
+                }))
+              }
+              value={filters.category ?? ''}
+            >
+              <option value="">All categories</option>
+              {['music','festivals','technology','workshops','sports','art','food','business','education','comedy','travel','community'].map((category) => (
+                <option key={category} value={category}>{category}</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            <span>City</span>
+            <input
+              aria-label="Filter by city"
+              onChange={(event) =>
+                setFilters((current) => ({
+                  ...current,
+                  city: event.target.value,
+                }))
+              }
+              placeholder="Any Indian city"
+              type="search"
+              value={filters.city ?? ''}
             />
           </label>
           <label>

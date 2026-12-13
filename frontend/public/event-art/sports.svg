@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" role="img">
+  <defs><linearGradient id="b" x2="1" y2="1"><stop stop-color="#092b36"/><stop offset=".5" stop-color="#197b74"/><stop offset="1" stop-color="#abd35b"/></linearGradient></defs>
+  <path fill="url(#b)" d="M0 0h1200v675H0z"/><path d="M0 460q300-100 600 0t600 0v215H0Z" fill="#073b35" opacity=".7"/><g fill="none" stroke="#d8f6a0" stroke-width="10"><path d="M200 460V220m800 240V220M200 280h800M350 460V280m500 180V280"/></g><circle cx="600" cy="295" r="115" fill="#f6f1dc"/><path d="m600 180 28 82 87 2-70 52 26 83-71-50-71 50 26-83-70-52 87-2Z" fill="#e1a949"/><text x="76" y="100" fill="#e2f6bc" font-family="Arial,sans-serif" font-size="24" letter-spacing="8">EVENTBOOK ORIGINAL ART</text><text x="76" y="590" fill="#fff" font-family="Arial,sans-serif" font-size="58" font-weight="700">SPORT & MOVEMENT</text>
+</svg>

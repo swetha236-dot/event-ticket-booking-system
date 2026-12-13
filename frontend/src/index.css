@@ -119,13 +119,18 @@ summary:focus-visible {
 
 .brand__mark {
   display: grid;
-  width: 2.25rem;
-  height: 2.25rem;
+  width: 2.35rem;
+  height: 2.35rem;
   place-items: center;
-  border-radius: 0.75rem;
+  border: 1px solid rgb(255 255 255 / 18%);
+  border-radius: 0.68rem 0.68rem 0.68rem 1rem;
   color: #fff;
-  background: var(--color-brand);
-  box-shadow: 0 5px 12px rgb(81 70 229 / 22%);
+  background:
+    linear-gradient(145deg, rgb(255 255 255 / 12%), transparent 45%),
+    linear-gradient(135deg, #8b5cf6, #5146e5);
+  box-shadow:
+    0 5px 12px rgb(81 70 229 / 22%),
+    inset 0 0 0 1px rgb(255 255 255 / 8%);
 }
 
 .brand__mark svg {
