@@ -4,6 +4,7 @@ import { EventDetailsPage } from './features/events/pages/EventDetailsPage'
 import { EventsPage } from './features/events/pages/EventsPage'
 import { MyBookingsPage } from './features/bookings/pages/MyBookingsPage'
 import { TicketBookingPage } from './features/bookings/pages/TicketBookingPage'
+import { AdminDashboardPage } from './features/admin/pages/AdminDashboardPage'
 import { LoginPage } from './features/auth/pages/LoginPage'
 import { RegisterPage } from './features/auth/pages/RegisterPage'
 import {
@@ -66,15 +67,10 @@ function App() {
           <Route path="/my-bookings" element={<MyBookingsPage />} />
         </Route>
         <Route element={<AdminRoute />}>
-          <Route element={<AppLayout variant="admin" />}>
+          <Route element={<AppLayout theme="dark" variant="admin" />}>
             <Route
               path="/admin/dashboard"
-              element={
-                <AdminPlaceholderPage
-                  message="Dashboard data will be shown when supported admin statistics are available."
-                  title="Dashboard"
-                />
-              }
+              element={<AdminDashboardPage />}
             />
             <Route
               path="/admin/events"
